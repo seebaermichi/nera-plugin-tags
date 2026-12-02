@@ -74,6 +74,23 @@ describe('tagGroups', () => {
         expect(names(groups.get('es').cloud)).toEqual(['links'])
     })
 
+    // By character code, so on every machine: capitals before small letters.
+    // 3.4.1 used the machine's language (`de, DE, de-at, de-AT, de-CH` on an
+    // English or German one).
+    it('orders language codes that differ in case by character code', () => {
+        const pages = ['de-at', 'de', 'de-CH', 'DE', 'de-AT'].map((lang) => doc(lang, `/${lang}/a.html`, { lang, tags: 'one' }))
+        const { groups } = tagGroups(pages, { lang: 'en' }, GROUPED)
+
+        expect([...groups.keys()]).toEqual(['DE', 'de', 'de-AT', 'de-CH', 'de-at'])
+        expect(overviewPages(groups, GROUPED).map(({ meta }) => meta.href)).toEqual([
+            '/DE/tags/one.html',
+            '/de/tags/one.html',
+            '/de-AT/tags/one.html',
+            '/de-CH/tags/one.html',
+            '/de-at/tags/one.html',
+        ])
+    })
+
     it('counts a page without lang, or with a blank one, to the site\'s language', () => {
         const pages = [doc('A', '/a.html', { tags: 'one' }), doc('B', '/b.html', { lang: '  ', tags: 'two' }), SITE[1]]
         const { groups } = tagGroups(pages, { lang: 'en' }, GROUPED)

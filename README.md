@@ -234,7 +234,7 @@ What the templates get:
 
 -   `meta.tagLinks` of a page links to the tag pages of that page's language.
 -   `meta.tagCloud` is the cloud of the page's language. It exists **only** with `group_by_lang`; the shipped `tag-cloud` partial falls back to `app.tagCloud`, so it renders the right cloud either way.
--   `app.tagCloudByLang` is `{ de: […], en: […], es: […] }`.
+-   `app.tagCloudByLang` is `{ de: […], en: […], es: […] }`. The languages are ordered by character code, the same on every machine; that puts capitals before small letters (`DE`, `de`, `de-AT`, `de-at`), so write a language the same way on every page. The tag pages are added in that order, language by language.
 -   `app.tagCloud` is the cloud of the site's language, so a template that knows nothing of languages still renders a coherent one.
 -   A generated tag page has the `lang` it was generated for, and its `taggedPages` are the pages of that language.
 
@@ -411,7 +411,7 @@ Each problem prints one line and the build goes on:
 ⚠️ plugin-tags: /posts/grid.html: ignoring date "15.01.2025", expected a date like 2026-10-01 or 2026-10-01T09:30:00Z
 ```
 
-`group_by_lang` and `prefix_default_lang` take `true` or `false` only; `yes` and `"true"` are text. A key the plugin does not know is still part of `app.tagsConfig`, where a template of your own can read it. The lines about a tag or a date name the page. Each is printed once per build; the date line only for a page that shares a tag with another page.
+`meta_property_name`, `tag_separator`, `tag_overview_path` and `tag_overview_layout` take text; an empty one (`tag_overview_layout: ""`) warns like a value of the wrong kind and gives the default, and so does one of blanks only, except for `tag_separator`, which may be a blank. `group_by_lang` and `prefix_default_lang` take `true` or `false` only; `yes` and `"true"` are text. A key the plugin does not know is still part of `app.tagsConfig`, where a template of your own can read it. The lines about a tag or a date name the page. Each is printed once per build; the date line only for a page that shares a tag with another page.
 
 A `createdAt` the plugin cannot read prints nothing: the page is one without a date and comes last on its tag pages.
 

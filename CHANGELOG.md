@@ -7,13 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [3.5.0] - 2026-12-02
 
-The plugin moves onto the shared Nera helpers: one config reader, one logger, one way to read languages and dates, one sort order. Markup and class names of the three templates are unchanged, and a template published before keeps working as it is; so do the config keys and their defaults, the URLs of the tag pages, and the shape of `app.tagCloud`, `app.tagCloudByLang`, `app.tagsConfig`, `meta.tagLinks`, `meta.tagCloud` and the tag pages. No action is needed on a site where all of this holds: every tag is written in one spelling and consists of letters, digits and single spaces; the pages of a tag have dates written as `2026-10-01` or as a full timestamp with `Z` or an offset (or dates Nera parsed from unquoted YAML), and no two of them the same; the config is one the 3.4.1 README describes; and the build machine is set to English, German, French or Spanish. Such a site builds the same `public/` as with 3.4.1. These cases need a look, each described below:
+The plugin moves onto the shared Nera helpers: one config reader, one logger, one way to read languages and dates, one sort order. Markup and class names of the three templates are unchanged, and a template published before keeps working as it is; so do the config keys and their defaults, the URLs of the tag pages, and the shape of `app.tagCloud`, `app.tagCloudByLang`, `app.tagsConfig`, `meta.tagLinks`, `meta.tagCloud` and the tag pages. No action is needed on a site where all of this holds: every tag is written in one spelling and consists of letters, digits and single spaces; the pages of a tag have dates written as `2026-10-01` or as a full timestamp with `Z` or an offset (or dates Nera parsed from unquoted YAML), and no two of them the same; the config is one the 3.4.1 README describes, with no key set to an empty or blank text; with `group_by_lang`, the page languages are written in small letters (`de`, `en`, `pt-br`) or no two of them differ only in capitals; and the build machine is set to English, German, French or Spanish. Such a site builds the same `public/` as with 3.4.1. These cases need a look, each described below:
 
 -   a tag written in several spellings, such as `CSS` on one page and `css` on another (under Changed: the tag's name),
 -   tags with punctuation, such as `.NET` or `web-dev` (under Changed: the order of the cloud),
+-   with `group_by_lang`, page languages written with capitals, such as `DE` beside `de` or `de-CH` beside `de-at` (under Changed: the order of the cloud),
 -   pages of one tag with the same date, without a date, with a time that names no offset, or with a `datePublished`, `published` or a `createdAt` beside `date` (under Changed: the order on a tag page),
 -   pages with a `published` that is no date, such as the flag `published: true` (under Changed),
--   a config value of the wrong kind, or a key the plugin does not know (under Added and Changed),
+-   a config value of the wrong kind, an empty or blank one, or a key the plugin does not know (under Added and Changed),
 -   a build whose config folder is not `config/` (under Added).
 
 ### Added
@@ -32,7 +33,7 @@ The plugin moves onto the shared Nera helpers: one config reader, one logger, on
 ### Changed
 
 -   **A tag written in several spellings is named by the spelling with the capitals.** `CSS`, `css` and `Css` are one tag with one page, and the cloud and the tag page show one name for it. That name is now the spelling that comes first by character code, which puts capitals before small letters and plain letters before umlauts: `CSS`. 3.4.1 took the first one in the order of the build machine's language, which on an English or German machine was the one with the small letters: `css`. What changes on such a site is the `name` of the tag in `app.tagCloud`, `app.tagCloudByLang` and `meta.tagCloud`, and `title` and `tag` of the tag page, so the text of the cloud entry and the tag page's heading. The URL (`/tags/css.html`), `tagSlug` and each page's own `meta.tagLinks` (which keep the page's spelling) do not change. An image configured by the old form `tag_overview_<tag>_image` with the tag as written, not its slug, follows the name: `tag_overview_css_image` is found by the slug as before, `tag_overview_CSS_image` is found now and was not before. To choose the name yourself, write the tag the same way on every page.
--   **The tag cloud is ordered by slug.** 3.4.1 ordered it by name in the build machine's language. For tags of letters, digits and single spaces the order is the same as on an English, German, French or Spanish machine (300,000 random pairs each, no difference): `a11y`, `Äpfel`, `CSS`, `html`, `Über uns`, `zebra`. What moves: a tag with punctuation now stands where its slug puts it, with a hyphen for the punctuation, so `.NET` stands at `net` (was first), and `web-dev` before `web development` (was after); and on a machine set to a language that sorts umlauts after `z` (Swedish, Danish), `Äpfel` moves from the end to `apfel`. The tag pages are added to the build in the order of the cloud, as before.
+-   **The tag cloud is ordered by slug.** 3.4.1 ordered it by name in the build machine's language. For tags of letters, digits and single spaces the order is the same as on an English, German, French or Spanish machine (300,000 random pairs each, no difference): `a11y`, `Äpfel`, `CSS`, `html`, `Über uns`, `zebra`. What moves: a tag with punctuation now stands where its slug puts it, with a hyphen for the punctuation, so `.NET` stands at `net` (was first), and `web-dev` before `web development` (was after); and on a machine set to a language that sorts umlauts after `z` (Swedish, Danish), `Äpfel` moves from the end to `apfel`. The tag pages are added to the build in the order of the cloud, as before. With `group_by_lang` the languages, so the keys of `app.tagCloudByLang` and the tag pages language by language, are ordered by character code, which puts capitals before small letters: `DE`, `de`, `de-AT`, `de-CH`, `de-at`. 3.4.1 ordered them in the build machine's language, on an English or German machine `de`, `DE`, `de-at`, `de-AT`, `de-CH`. Languages written in small letters throughout (`de`, `en`, `es`) keep their order. Each cloud, each tag page and every URL is the same; what can change is the order in which a template of your own that loops over `app.tagCloudByLang` prints the languages, and the order of the tag pages in what a later plugin sees.
 -   **The pages of a tag: one order on every machine.** 3.4.1 ordered them by `createdAt` alone, read with JavaScript's `Date`. Now:
     -   A time without an offset is UTC. A `createdAt` that reaches the plugin as text without an offset, such as `createdAt: "2026-10-01 09:30"` (or a `date` in that form, which Nera copies into `createdAt`), was read in the local time of the build machine. On a machine that runs in UTC nothing moves; elsewhere such a page can change places with a page whose date names an offset or is a plain day.
     -   Only one date form is read: `YYYY-MM-DD`, optionally with a time (`2026-10-01 09:30`, `2026-10-01T09:30:00+02:00`), or a date Nera has parsed from unquoted YAML. 3.4.1 took whatever `Date` takes: `January 15, 2025`, `2025/01/15`, a number of milliseconds, a day that does not exist (`"2025-02-30"` became March 2), an offset without a colon (`+0200`). A page with such a date now counts as one without a date.
@@ -41,7 +42,7 @@ The plugin moves onto the shared Nera helpers: one config reader, one logger, on
     -   Pages of the same moment are ordered by `href`. 3.4.1 left them in the order in which Nera read the files. Where the files are read in alphabetical order, one thing still moves: a page whose file name is the name of a folder next to it, or that name continued with a hyphen, a dot or a space, now comes before the pages of that folder (`/posts/trip.html` and `/posts/trip-notes.html` before `/posts/trip/day-1.html`). This only concerns pages of one tag with the same date and time.
 -   **A `published` that is no date warns.** `published` is one of the keys read as a date. A site that uses it as a flag (`published: true`, `published: false`) gets one warning on every build for each page with such a flag and neither a `date` nor a `datePublished`, once the page shares a tag with another page: `ignoring published true, expected a date like …`. The page's place does not change: it is listed with `createdAt`, as in 3.4.1. The warning goes away when the page has a `date` or when the flag gets another name; the plugin has no switch for it. The README's Warnings section says the same.
 -   **Config values of the wrong kind are not used**, each with a warning that names the key:
-    -   `meta_property_name` and `tag_overview_layout` must be text. A number (`meta_property_name: 5`) was used as it stood and now gives the default (`tags`, `pages/default.pug`); quote it (`"5"`) to keep it. Both are trimmed: a quoted value with spaces around it now means the value without them.
+    -   `meta_property_name` and `tag_overview_layout` must be text. A number (`meta_property_name: 5`) was used as it stood and now gives the default (`tags`, `pages/default.pug`); quote it (`"5"`) to keep it. Both are trimmed: a quoted value with spaces around it now means the value without them. An empty text (`""`) gave the default before and still does, now with the warning `invalid tag_overview_layout "", using "pages/default.pug"` on every build; remove the key or give it a value. A text of blanks only (`"  "`) was used as it stood (a key or a layout no site has) and now gives the default, with the same warning.
     -   `tag_separator` must be text and is used as written, blanks included. A number (`tag_separator: 1`) was used as it stood and now gives `,`; quote it. An empty text (`""`) gave `,` before and still does, now with the warning.
     -   `tag_overview_path` must be text that names a folder. A value that is no text, or names none (`/`, blanks), gave `/tags` before and still does, now with the warning.
     -   `tag_overview_meta` must be a mapping. A text or a list was spread into the meta of every tag page key by key (`0`, `1`, …) and is now left out.
@@ -358,13 +359,6 @@ it using the table above. The BEM class names are unchanged.
 -   Comprehensive test coverage using Vitest testing framework
 -   Proper semantic versioning and npm package structure
 
-### Fixed
-
--   **Critical Fix**: Configuration now loads from project's `config/tags.yaml` instead of plugin directory
--   Template rendering properly handles missing images and empty tag lists
--   Tag cloud generation now correctly deduplicates and sorts tags alphabetically
--   Tag overview pages properly sort tagged content by creation date (newest first)
-
 Templates now use standardized BEM CSS classes:
 
 ```
@@ -375,6 +369,13 @@ views/vendor/plugin-tags/
     ├── tag-cloud.pug             # .tag-cloud, .tag-cloud__item
     └── tag-links.pug             # .tag-links, .tag-links__item
 ```
+
+### Fixed
+
+-   **Critical Fix**: Configuration now loads from project's `config/tags.yaml` instead of plugin directory
+-   Template rendering properly handles missing images and empty tag lists
+-   Tag cloud generation now correctly deduplicates and sorts tags alphabetically
+-   Tag overview pages properly sort tagged content by creation date (newest first)
 
 ### Migration from v1.x
 

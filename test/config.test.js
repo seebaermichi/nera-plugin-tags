@@ -98,6 +98,19 @@ describe('normalizeConfig', () => {
         expect(warnings()).toEqual([])
     })
 
+    // Same result as 3.4.1, which took the default for `""` without a word.
+    // A blank value was used as it stood there.
+    it.each([
+        ['""', ''],
+        ['"  "', '  '],
+    ])('keeps the default of a meta_property_name or tag_overview_layout without text (%s), with a warning', (shown, written) => {
+        expect(normalize({ meta_property_name: written, tag_overview_layout: written })).toEqual(defaults())
+        expect(warnings()).toEqual([
+            `${PREFIX}invalid meta_property_name ${shown}, using "tags"`,
+            `${PREFIX}invalid tag_overview_layout ${shown}, using "pages/default.pug"`,
+        ])
+    })
+
     // A separator may be blanks, or have blanks around it.
     it.each([[' '], [' | '], [';']])('keeps the tag_separator %o as written', (separator) => {
         expect(normalize({ tag_separator: separator }).tag_separator).toBe(separator)
