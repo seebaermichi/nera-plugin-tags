@@ -59,15 +59,15 @@
     },
     "devDependencies": {
         "@nera-static/core": "^4.20.0",
-        "@nera-static/stan": "^1.2.0",
+        "@nera-static/stan": "^1.3.0",
         "@nera-static/test-utils": "^1.1.0",
         "husky": "^9.1.7",
         "pug": "^3.0.3",
         "vitest": "^5.0.0"
     },
     "nera-stan": {
-        "skip": {
-            "structure/plugin-tree": "the entry also exports slugifyTag, the rule that turns a tag into its URL: it is public API since 3.0.0, and a site or theme that builds a tag link itself imports it from the package"
+        "exports": {
+            "slugifyTag": "the rule that turns a tag into its URL: public API since 3.0.0, a site or theme that builds a tag link itself imports it from the package"
         }
     }
 }
