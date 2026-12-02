@@ -99,6 +99,14 @@ describe('tagGroups', () => {
         ])
     })
 
+    // 3.4.1 read `meta.constructor` and made a tag of the function's source.
+    it('reads only a key the page sets itself', () => {
+        const pages = [doc('A', '/a.html', { tags: 'css' })]
+        const { groups } = tagGroups(pages, {}, config({ meta_property_name: 'constructor' }))
+
+        expect(groups.get('en').cloud).toEqual([])
+    })
+
     it('warns once per unusable tag, naming the page', () => {
         const pages = [doc('A', '/a.html', { tags: ['css', { name: 'js' }] }), doc('B', '/b.html', { tags: '日本語' })]
         const { result, warnings } = collect((options) => tagGroups(pages, {}, config(), options))

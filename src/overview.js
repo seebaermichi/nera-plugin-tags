@@ -58,7 +58,13 @@ const nameOf = (meta) => (typeof meta.href === 'string' && meta.href !== '' ? me
 export function tagGroups(pagesData, app, config, { warn } = {}) {
     const defaultLang = siteLang(app)
     const langOf = (meta) => (config.group_by_lang ? pageLang(meta, app) : defaultLang)
-    const tagsOf = (meta, options) => readTags(meta[config.meta_property_name], config.tag_separator, options)
+    // The page's own key only: `meta_property_name: constructor` names no
+    // tags, though every object has a `constructor`.
+    const tagsOf = (meta, options) => readTags(
+        Object.hasOwn(meta, config.meta_property_name) ? meta[config.meta_property_name] : undefined,
+        config.tag_separator,
+        options,
+    )
 
     const byLang = new Map()
     for (const page of pagesData) {
