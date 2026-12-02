@@ -1,35 +1,46 @@
-# All keys are optional. The active keys below are the built-in defaults, so
-# this file changes nothing until you edit it; the commented-out keys are
-# examples, not defaults — uncomment and adapt the ones you need.
-# This file documents the configuration — copy it to your own project's
-# config/tags.yaml. The copy shipped inside the package is never read.
+# Default configuration for @nera-static/plugin-tags.
+#
+# This file is documentation and a starting point. The plugin reads
+# config/tags.yaml from YOUR project root, not from this package: copy this
+# file there and edit it. Every key is optional. The active keys below are
+# the built-in defaults, so the file changes nothing until you edit it; the
+# commented-out keys are examples, not defaults.
+
+# The frontmatter key that holds a page's tags.
 meta_property_name: tags
-tag_overview_path: '/tags'
+
+# What separates the tags of a text value (`tags: css, javascript`).
 tag_separator: ','
+
+# The folder of the tag pages: /tags/<slug>.html.
+tag_overview_path: /tags
+
+# The layout of the tag pages.
 tag_overview_layout: pages/default.pug
 
-# Multilingual sites: collect tags per `meta.lang` instead of in one global
-# namespace. Off means today's behaviour, unchanged.
+# Multilingual sites: collect tags per page language (`lang` in the
+# frontmatter) instead of in one namespace for the whole site.
 group_by_lang: false
 
-# Only read when group_by_lang is true. A page's `lang` becomes a URL segment
-# in front of the whole tag_overview_path, so `de` + `/tutorials/tags` gives
-# `/de/tutorials/tags/<slug>.html` — the same layout the site's own pages use.
-# The default language (app.lang) is left unprefixed unless this is true.
+# Only read when group_by_lang is true. A page's language becomes a URL
+# segment in front of the whole tag_overview_path, so `de` and
+# `/tutorials/tags` give /de/tutorials/tags/<slug>.html, next to the site's
+# own German pages. The site's language (`lang` in config/app.yaml) stays
+# without a segment unless this is true.
 prefix_default_lang: false
 
-# Example. Merged into every generated tag page's meta (default: nothing).
-# A `layout` here wins over `tag_overview_layout` above.
+# Example. Merged into the meta of every tag page (default: nothing).
+# A `layout` here wins over tag_overview_layout above.
 # tag_overview_meta:
-#   keywords: some, tag, related, keys
-#   description: This is an overview page
+#     keywords: some, tag, related, keys
+#     description: This is an overview page
 
 # Examples. Shown as an image at the top of a tag page (default: no image).
-# Tag-specific keys are looked up by the tag's *slug*, so the tag
-# `web development` is configured as `tag_overview_web-development_image`.
+# A tag's own key is looked up by the tag's slug, so the tag
+# `web development` is configured as tag_overview_web-development_image.
 # tag_overview_default_image: /img/banner/banner.jpg
 # tag_overview_web-development_image: /img/banner/website-banner.jpg
 
-# A language-qualified key wins over the plain one on that language's pages.
+# A key with a language wins over the plain one on that language's pages.
 # tag_overview_de_web-development_image: /img/banner/webseite-banner.jpg
 # tag_overview_de_default_image: /img/banner/banner-de.jpg

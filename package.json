@@ -67,13 +67,9 @@
     },
     "nera-stan": {
         "skip": {
-            "structure/plugin-tree": "temporary: settled by the refactor and docs commits of this migration",
-            "structure/readme-outline": "temporary: settled by the refactor and docs commits of this migration",
-            "structure/changelog-format": "temporary: settled by the refactor and docs commits of this migration",
-            "nera/shared-logger": "temporary: settled by the refactor and docs commits of this migration",
-            "nera/hook-shape": "temporary: settled by the refactor and docs commits of this migration",
-            "nera/test-no-chdir": "temporary: settled by the refactor and docs commits of this migration",
-            "nera/test-helpers": "temporary: settled by the refactor and docs commits of this migration"
+            "structure/plugin-tree": "the entry also exports slugifyTag, the rule that turns a tag into its URL: it is public API since 3.0.0, and a site or theme that builds a tag link itself imports it from the package",
+            "structure/readme-outline": "temporary: settled by the docs commit of this migration",
+            "structure/changelog-format": "temporary: settled by the docs commit of this migration"
         }
     }
 }
