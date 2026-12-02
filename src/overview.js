@@ -4,9 +4,9 @@
 //
 // Runs on Node 20 too: no API newer than that in here.
 import path from 'node:path'
-import { byDate, pageDate, toDate } from '@nera-static/plugin-utils/dates'
+import { byOrderDate } from '@nera-static/plugin-utils/dates'
 import { pageLang, siteLang } from '@nera-static/plugin-utils/lang'
-import { byHref, byString } from '@nera-static/plugin-utils/sort'
+import { byString } from '@nera-static/plugin-utils/sort'
 import { isPlainObject } from '@nera-static/plugin-utils/values'
 import { readTags, tagCloud, tagLinks } from './tags.js'
 
@@ -86,28 +86,6 @@ export function tagGroups(pagesData, app, config, { warn } = {}) {
 }
 
 /**
- * The comparator of a tag page's list: newest first by the page's
- * published date (`date`, `datePublished`, `published`; see `pageDate`),
- * else by `createdAt`, which core fills from the frontmatter or the file.
- * A time without an offset is UTC. Pages without a usable date come last,
- * pages of the same moment are ordered by `href`.
- *
- * @param {{ warn?: (message: string) => void }} [options] where `pageDate`'s warnings go
- * @returns {(a: { meta: object }, b: { meta: object }) => number} for `Array.prototype.sort`
- */
-export function byNewest({ warn } = {}) {
-    // Read once per page, so a page under several tags warns once.
-    const dates = new Map()
-    const dateOf = ({ meta }) => {
-        if (!dates.has(meta)) dates.set(meta, pageDate(meta, 'published', { warn }) ?? toDate(meta.createdAt))
-        return dates.get(meta)
-    }
-    const newestFirst = byDate(dateOf, { descending: true })
-
-    return (a, b) => newestFirst(a, b) || byHref(a, b)
-}
-
-/**
  * One page per tag of every group, as core renders it: the tag as title,
  * `tag_overview_meta` and the layout from the config, the path keys core
  * derives for a written page, and `taggedPages`, the pages of the group
@@ -120,7 +98,10 @@ export function byNewest({ warn } = {}) {
  * @returns {Array<{ content: string, meta: object }>}
  */
 export function overviewPages(groups, config, { warn } = {}) {
-    const order = byNewest({ warn })
+    // Newest first by the published date (`date`, `datePublished`,
+    // `published`), else `createdAt`; undated last, then by `href`. One
+    // comparator for the build, so a page under several tags warns once.
+    const order = byOrderDate({ descending: true, warn })
 
     return [...groups].flatMap(([lang, { pages, cloud }]) => cloud.map(({ name, slug, href }) => ({
         content: '',

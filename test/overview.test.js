@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { defaults } from '../src/config.js'
-import { byNewest, overviewPages, overviewPath, tagGroups, withTagData } from '../src/overview.js'
+import { overviewPages, overviewPath, tagGroups, withTagData } from '../src/overview.js'
 import { doc, names, titles } from './helpers.js'
 
 const config = (overrides = {}) => ({ ...defaults(), ...overrides })
@@ -152,8 +152,12 @@ describe('tagGroups', () => {
     })
 })
 
-describe('byNewest', () => {
-    const order = (pages, options) => titles([...pages].sort(byNewest(options)))
+// The rule is plugin-utils' `byOrderDate`; these pin what a tag page gets.
+describe('the order of a tag page', () => {
+    const tagged = (pages) => pages.map((page) => ({ ...page, meta: { ...page.meta, tags: 'css' } }))
+    const order = (pages, options) => titles(
+        overviewPages(tagGroups(tagged(pages), { lang: 'en' }, config()).groups, config(), options)[0].meta.taggedPages,
+    )
 
     it('orders newest first by the published date', () => {
         const pages = [
@@ -207,16 +211,21 @@ describe('byNewest', () => {
         expect(order([...pages].reverse())).toEqual(['A', 'B', 'C'])
     })
 
-    it('puts pages without a usable date last, by href', () => {
+    it('puts pages without a usable date last, by href, and names a createdAt it cannot read', () => {
         const pages = [
             doc('None', '/z-none.html'),
             doc('Worded', '/a-worded.html', { createdAt: 'January 15, 2025' }),
             doc('Dated', '/dated.html', { date: '2020-01-01' }),
             doc('Null', '/m-null.html', { createdAt: null }),
         ]
+        const expected = ['Dated', 'Worded', 'Null', 'None']
+        const warning = '/a-worded.html: ignoring createdAt "January 15, 2025", '
+            + 'expected a date like 2026-10-01 or 2026-10-01T09:30:00Z'
 
-        expect(order(pages)).toEqual(['Dated', 'Worded', 'Null', 'None'])
-        expect(order([...pages].reverse())).toEqual(['Dated', 'Worded', 'Null', 'None'])
+        const reversed = [...pages].reverse()
+
+        expect(collect((options) => order(pages, options))).toEqual({ result: expected, warnings: [warning] })
+        expect(collect((options) => order(reversed, options))).toEqual({ result: expected, warnings: [warning] })
     })
 
     it('warns once about a published date it cannot read, however often the page is compared', () => {
@@ -344,15 +353,27 @@ describe('overviewPages', () => {
 
     it('hands a date warning on, once for a page under several tags', () => {
         const pages = [
-            doc('Flagged', '/flagged.html', { tags: 'css, html', published: true, createdAt: '2024-01-01' }),
+            doc('German', '/german.html', { tags: 'css, html', date: '1.10.2026', createdAt: '2024-01-01' }),
             doc('Dated', '/dated.html', { tags: 'css, html', date: '2023-01-01' }),
         ]
         const { result, warnings } = collect((options) => build(pages, config(), {}, options))
 
-        expect(titles(result[0].meta.taggedPages)).toEqual(['Flagged', 'Dated'])
+        expect(titles(result[0].meta.taggedPages)).toEqual(['German', 'Dated'])
         expect(warnings).toEqual([
-            '/flagged.html: ignoring published true, expected a date like 2026-10-01 or 2026-10-01T09:30:00Z',
+            '/german.html: ignoring date "1.10.2026", expected a date like 2026-10-01 or 2026-10-01T09:30:00Z',
         ])
+    })
+
+    it('reads published as a flag silently and lists the page by its createdAt', () => {
+        const pages = [
+            doc('Flagged', '/flagged.html', { tags: 'css, html', published: true, createdAt: '2024-01-01' }),
+            doc('Hidden', '/hidden.html', { tags: 'css, html', published: false, createdAt: '2022-01-01' }),
+            doc('Dated', '/dated.html', { tags: 'css, html', date: '2023-01-01' }),
+        ]
+        const { result, warnings } = collect((options) => build(pages, config(), {}, options))
+
+        expect(titles(result[0].meta.taggedPages)).toEqual(['Flagged', 'Dated', 'Hidden'])
+        expect(warnings).toEqual([])
     })
 
     it('reads no date of a page that carries no tag', () => {

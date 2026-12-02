@@ -348,14 +348,16 @@ describe('warnings', () => {
         ])
     })
 
-    it('says nothing about a createdAt it cannot read and lists the page last', () => {
+    it('reports a createdAt it cannot read once, and lists the page last', () => {
         const pages = [
-            doc('Worded', '/a-worded.html', { tags: 'css', createdAt: 'January 15, 2025' }),
-            doc('Dated', '/dated.html', { tags: 'css', date: '2020-01-01' }),
+            doc('Worded', '/a-worded.html', { tags: 'css, html', createdAt: 'January 15, 2025' }),
+            doc('Dated', '/dated.html', { tags: 'css, html', date: '2020-01-01' }),
         ]
 
-        expect(titles(build(null, pages).generated[0].meta.taggedPages)).toEqual(['Dated', 'Worded'])
-        expect(warnings()).toEqual([])
+        expect(build(null, pages).generated.map(({ meta }) => titles(meta.taggedPages))).toEqual([['Dated', 'Worded'], ['Dated', 'Worded']])
+        expect(warnings()).toEqual([
+            '⚠️ plugin-tags: /a-worded.html: ignoring createdAt "January 15, 2025", expected a date like 2026-10-01 or 2026-10-01T09:30:00Z',
+        ])
     })
 })
 

@@ -409,19 +409,14 @@ Each problem prints one line and the build goes on:
 ⚠️ plugin-tags: /posts/grid.html: ignoring a tag that is not text, a number or a date
 ⚠️ plugin-tags: /posts/grid.html: ignoring the tag "+++", it has no letter or digit for its URL
 ⚠️ plugin-tags: /posts/grid.html: ignoring date "15.01.2025", expected a date like 2026-10-01 or 2026-10-01T09:30:00Z
+⚠️ plugin-tags: /posts/flex.html: ignoring createdAt "January 15, 2025", expected a date like 2026-10-01 or 2026-10-01T09:30:00Z
 ```
 
-`meta_property_name`, `tag_separator`, `tag_overview_path` and `tag_overview_layout` take text; an empty one (`tag_overview_layout: ""`) warns like a value of the wrong kind and gives the default, and so does one of blanks only, except for `tag_separator`, which may be a blank. `group_by_lang` and `prefix_default_lang` take `true` or `false` only; `yes` and `"true"` are text. A key the plugin does not know is still part of `app.tagsConfig`, where a template of your own can read it. The lines about a tag or a date name the page. Each is printed once per build; the date line only for a page that shares a tag with another page.
+`meta_property_name`, `tag_separator`, `tag_overview_path` and `tag_overview_layout` take text; an empty one (`tag_overview_layout: ""`) warns like a value of the wrong kind and gives the default, and so does one of blanks only, except for `tag_separator`, which may be a blank. `group_by_lang` and `prefix_default_lang` take `true` or `false` only; `yes` and `"true"` are text. A key the plugin does not know is still part of `app.tagsConfig`, where a template of your own can read it. The lines about a tag or a date name the page. Each is printed once per build; the date lines only for a page that shares a tag with another page.
 
-A `createdAt` the plugin cannot read prints nothing: the page is one without a date and comes last on its tag pages.
+A `createdAt` the plugin cannot read warns too, unless it is the copy of a `date` that already warned: the page is one without a date and comes last on its tag pages.
 
-**`published` as a flag.** The plugin reads `published` as a date, like the feed, sitemap and structured-data plugins. A page with `published: true` or `published: false` and neither a `date` nor a `datePublished` therefore warns on every build, once it shares a tag with another page:
-
-```text
-⚠️ plugin-tags: /posts/grid.html: ignoring published true, expected a date like 2026-10-01 or 2026-10-01T09:30:00Z
-```
-
-Its place on the tag pages is not affected: it is listed with `createdAt`. The plugin has no switch for this warning. It does not appear for a page with a `date`, or when the flag has another name, such as `draft`.
+**`published` as a flag.** The plugin reads `published` as a date, like the feed, sitemap and structured-data plugins. `published: true` or `published: false` is no date and is passed over without a warning: the page is listed with its `date`, else its `createdAt`.
 
 A `config/tags.yaml` that is no valid YAML stops the build with the parser's message.
 
@@ -429,7 +424,7 @@ A `config/tags.yaml` that is no valid YAML stops the build with the parser's mes
 
 -   **Nera**: v4.1.0 or later (the engine is `@nera-static/core` since 4.9; before that it was the cloned generator). The plugin uses nothing above the 4.x line. The root-absolute `include /vendor/…` needs v4.3.0 or later, [Plugin ordering](#plugin-ordering) v4.2.0 or later; the `theme/` folder layout of the examples, what `nera new` scaffolds, needs v4.6.0 or later.
 -   **Node.js**: 22.12.0 or later is what the package declares (`engines`) and is tested on, the same floor as `@nera-static/core` since 4.17.0. The code still runs on Node 20 (20.19 was run; the publish command needs 20.11 or later), so a site on an older core and Node 20 keeps building; `npm install` prints an `EBADENGINE` warning there. Node 20 is past its end of life and not tested any more, so do not count on it for later releases.
--   **`@nera-static/plugin-utils`**: `^1.10.0`, which brings the shared config reader, logger, languages, dates, sort order and `slugify`.
+-   **`@nera-static/plugin-utils`**: `^1.11.0`, which brings the shared config reader, logger, languages, dates, sort order and `slugify`.
 -   **Plugin API**: `getAppData()` writes `app.tagCloud`, `app.tagCloudByLang` and `app.tagsConfig`; `getMetaData()` adds `meta.tagLinks` (and `meta.tagCloud`) and the tag pages. Both are synchronous.
 -   **Plugin order**: the plugin's name in `config/plugin-order.yaml` is `plugin-tags`, see [Plugin ordering](#plugin-ordering).
 
