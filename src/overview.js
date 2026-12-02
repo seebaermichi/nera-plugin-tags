@@ -31,9 +31,6 @@ export function overviewPath(lang, defaultLang, config) {
     return segment ? `/${segment}${config.tag_overview_path}` : config.tag_overview_path
 }
 
-// How a warning names a page: core's `meta.href`, its output path.
-const nameOf = (meta) => (typeof meta.href === 'string' && meta.href !== '' ? meta.href : 'a page without href')
-
 /**
  * Everything the hooks build from, read once per call: the pages grouped
  * by the language their tags belong to, each group with its folder and its
@@ -71,8 +68,12 @@ export function tagGroups(pagesData, app, config, { warn } = {}) {
         if (!isPlainObject(page?.meta)) continue
 
         const lang = langOf(page.meta)
+        // A warning names the page by core's `meta.href`, its output path.
+        const { href } = page.meta
+        const where = typeof href === 'string' && href !== '' ? href : 'a page without href'
+
         if (!byLang.has(lang)) byLang.set(lang, [])
-        byLang.get(lang).push({ page, tags: tagsOf(page.meta, { warn, where: nameOf(page.meta) }) })
+        byLang.get(lang).push({ page, tags: tagsOf(page.meta, { warn, where }) })
     }
 
     const groups = new Map([...byLang].sort(([a], [b]) => byString(a, b)).map(([lang, pages]) => {

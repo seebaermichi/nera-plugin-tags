@@ -1,6 +1,6 @@
 {
     "name": "@nera-static/plugin-tags",
-    "version": "3.4.1",
+    "version": "3.5.0",
     "description": "A plugin for the Nera static site generator that builds tag clouds, tag links and one overview page per tag from the tags in your pages' frontmatter, per language if you like, with ready-made Pug templates.",
     "main": "index.js",
     "type": "module",
@@ -67,9 +67,7 @@
     },
     "nera-stan": {
         "skip": {
-            "structure/plugin-tree": "the entry also exports slugifyTag, the rule that turns a tag into its URL: it is public API since 3.0.0, and a site or theme that builds a tag link itself imports it from the package",
-            "structure/readme-outline": "temporary: settled by the docs commit of this migration",
-            "structure/changelog-format": "temporary: settled by the docs commit of this migration"
+            "structure/plugin-tree": "the entry also exports slugifyTag, the rule that turns a tag into its URL: it is public API since 3.0.0, and a site or theme that builds a tag link itself imports it from the package"
         }
     }
 }

@@ -94,6 +94,14 @@ describe('config/tags.yaml', () => {
     })
 })
 
+describe('README.md', () => {
+    it('shows the shipped config file as it is', () => {
+        const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf-8')
+
+        expect(readme).toContain(`\`\`\`yaml\n${text}\`\`\``)
+    })
+})
+
 describe('package.json', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf-8'))
 

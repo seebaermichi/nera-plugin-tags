@@ -5,6 +5,62 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.0] - 2026-12-02
+
+The plugin moves onto the shared Nera helpers: one config reader, one logger, one way to read languages and dates, one sort order. Markup and class names of the three templates are unchanged, and a template published before keeps working as it is; so do the config keys and their defaults, the URLs of the tag pages, and the shape of `app.tagCloud`, `app.tagCloudByLang`, `app.tagsConfig`, `meta.tagLinks`, `meta.tagCloud` and the tag pages. No action is needed on a site where all of this holds: every tag is written in one spelling and consists of letters, digits and single spaces; the pages of a tag have dates written as `2026-10-01` or as a full timestamp with `Z` or an offset (or dates Nera parsed from unquoted YAML), and no two of them the same; the config is one the 3.4.1 README describes; and the build machine is set to English, German, French or Spanish. Such a site builds the same `public/` as with 3.4.1. These cases need a look, each described below:
+
+-   a tag written in several spellings, such as `CSS` on one page and `css` on another (under Changed: the tag's name),
+-   tags with punctuation, such as `.NET` or `web-dev` (under Changed: the order of the cloud),
+-   pages of one tag with the same date, without a date, with a time that names no offset, or with a `datePublished`, `published` or a `createdAt` beside `date` (under Changed: the order on a tag page),
+-   pages with a `published` that is no date, such as the flag `published: true` (under Changed),
+-   a config value of the wrong kind, or a key the plugin does not know (under Added and Changed),
+-   a build whose config folder is not `config/` (under Added).
+
+### Added
+
+-   `config/tags.yaml` is read from the config folder as Nera passes it to the plugin (`app.folders.config`), `config/` by default. The plugin used to read `config/` only. In a build whose config folder is another one, a `tags.yaml` left in `config/` is no longer found, and the plugin runs with its defaults, without a warning, as for a site that has no such file. Move the file into the config folder the build uses.
+-   The date that orders the pages of a tag is read from `date`, `datePublished` or `published`, the first of them that holds a date, before `createdAt`. These are the keys the feed, sitemap and structured-data plugins read. See Changed for what that moves.
+-   Config checks. Each of these prints a warning that names `config/tags.yaml`, and the build goes on: a key the plugin does not know (`group_by_language:`, also a name every JavaScript object inherits such as `constructor:`); a file whose top level is no mapping; a value of the wrong kind (see Changed for what each one does now). 3.4.1 printed nothing for any of them. The image keys (`tag_overview_default_image`, `tag_overview_<slug>_image`, `tag_overview_<lang>_<slug>_image`, `tag_overview_<lang>_default_image`) are known, whatever tag or language they name. A key the plugin does not know is still passed on in `app.tagsConfig`, so a template of your own that reads its own key there keeps working; it now gets the warning `ignoring unknown key …` on every build.
+-   A published date the plugin cannot read prints a warning that names the page, the key and the value, once per page and build, for a page that shares a tag with another page:
+
+    ```text
+    ⚠️ plugin-tags: /posts/grid.html: ignoring date "15.01.2025", expected a date like 2026-10-01 or 2026-10-01T09:30:00Z
+    ```
+
+-   The README has a section for every warning, for the order of the cloud and of the tag pages, and a table of every key of a generated tag page.
+
+### Changed
+
+-   **A tag written in several spellings is named by the spelling with the capitals.** `CSS`, `css` and `Css` are one tag with one page, and the cloud and the tag page show one name for it. That name is now the spelling that comes first by character code, which puts capitals before small letters and plain letters before umlauts: `CSS`. 3.4.1 took the first one in the order of the build machine's language, which on an English or German machine was the one with the small letters: `css`. What changes on such a site is the `name` of the tag in `app.tagCloud`, `app.tagCloudByLang` and `meta.tagCloud`, and `title` and `tag` of the tag page, so the text of the cloud entry and the tag page's heading. The URL (`/tags/css.html`), `tagSlug` and each page's own `meta.tagLinks` (which keep the page's spelling) do not change. An image configured by the old form `tag_overview_<tag>_image` with the tag as written, not its slug, follows the name: `tag_overview_css_image` is found by the slug as before, `tag_overview_CSS_image` is found now and was not before. To choose the name yourself, write the tag the same way on every page.
+-   **The tag cloud is ordered by slug.** 3.4.1 ordered it by name in the build machine's language. For tags of letters, digits and single spaces the order is the same as on an English, German, French or Spanish machine (300,000 random pairs each, no difference): `a11y`, `Äpfel`, `CSS`, `html`, `Über uns`, `zebra`. What moves: a tag with punctuation now stands where its slug puts it, with a hyphen for the punctuation, so `.NET` stands at `net` (was first), and `web-dev` before `web development` (was after); and on a machine set to a language that sorts umlauts after `z` (Swedish, Danish), `Äpfel` moves from the end to `apfel`. The tag pages are added to the build in the order of the cloud, as before.
+-   **The pages of a tag: one order on every machine.** 3.4.1 ordered them by `createdAt` alone, read with JavaScript's `Date`. Now:
+    -   A time without an offset is UTC. A `createdAt` that reaches the plugin as text without an offset, such as `createdAt: "2026-10-01 09:30"` (or a `date` in that form, which Nera copies into `createdAt`), was read in the local time of the build machine. On a machine that runs in UTC nothing moves; elsewhere such a page can change places with a page whose date names an offset or is a plain day.
+    -   Only one date form is read: `YYYY-MM-DD`, optionally with a time (`2026-10-01 09:30`, `2026-10-01T09:30:00+02:00`), or a date Nera has parsed from unquoted YAML. 3.4.1 took whatever `Date` takes: `January 15, 2025`, `2025/01/15`, a number of milliseconds, a day that does not exist (`"2025-02-30"` became March 2), an offset without a colon (`+0200`). A page with such a date now counts as one without a date.
+    -   Pages without a date the plugin can read come last. 3.4.1 left such a page wherever the sort happened to put it; a page with `createdAt: null` counted as 1970 and so came last already.
+    -   `date`, `datePublished` and `published` come before `createdAt`. Nera fills `createdAt` from `createdAt` in the frontmatter, else from `date`, else from the file's creation time, so a page with only a `date` keeps its place. A page whose frontmatter has both a `createdAt` and a `date` is now ordered by `date` (was `createdAt`); a page with `datePublished` or `published` and no `date` is ordered by that key (was the file's creation time). The shipped tag page still prints `createdAt` as the page's date.
+    -   Pages of the same moment are ordered by `href`. 3.4.1 left them in the order in which Nera read the files. Where the files are read in alphabetical order, one thing still moves: a page whose file name is the name of a folder next to it, or that name continued with a hyphen, a dot or a space, now comes before the pages of that folder (`/posts/trip.html` and `/posts/trip-notes.html` before `/posts/trip/day-1.html`). This only concerns pages of one tag with the same date and time.
+-   **A `published` that is no date warns.** `published` is one of the keys read as a date. A site that uses it as a flag (`published: true`, `published: false`) gets one warning on every build for each page with such a flag and neither a `date` nor a `datePublished`, once the page shares a tag with another page: `ignoring published true, expected a date like …`. The page's place does not change: it is listed with `createdAt`, as in 3.4.1. The warning goes away when the page has a `date` or when the flag gets another name; the plugin has no switch for it. The README's Warnings section says the same.
+-   **Config values of the wrong kind are not used**, each with a warning that names the key:
+    -   `meta_property_name` and `tag_overview_layout` must be text. A number (`meta_property_name: 5`) was used as it stood and now gives the default (`tags`, `pages/default.pug`); quote it (`"5"`) to keep it. Both are trimmed: a quoted value with spaces around it now means the value without them.
+    -   `tag_separator` must be text and is used as written, blanks included. A number (`tag_separator: 1`) was used as it stood and now gives `,`; quote it. An empty text (`""`) gave `,` before and still does, now with the warning.
+    -   `tag_overview_path` must be text that names a folder. A value that is no text, or names none (`/`, blanks), gave `/tags` before and still does, now with the warning.
+    -   `tag_overview_meta` must be a mapping. A text or a list was spread into the meta of every tag page key by key (`0`, `1`, …) and is now left out.
+    -   `group_by_lang` and `prefix_default_lang` must be `true` or `false`. Anything else (`yes`, `"true"`, `1`) counted as `false` before and still does, now with the warning.
+-   `app.tagsConfig` is `{}` for a `config/tags.yaml` whose top level is a list or a text (was that list or text). For a mapping it is the file as written, as before.
+-   **Warnings about tags are printed once per build and name the page.** 3.4.1 printed `⚠️ plugin-tags: ignoring a tag that is not a scalar value.` and `⚠️ plugin-tags: tag "+++" has no URL-safe characters and was skipped.` several times per build and without the page. They are now `⚠️ plugin-tags: /posts/grid.html: ignoring a tag that is not text, a number or a date` and `⚠️ plugin-tags: /posts/grid.html: ignoring the tag "+++", it has no letter or digit for its URL`.
+-   A tag that is a date written without quotes (`tags: 2026-10-01`) is the tag `2026-10-01`. 3.4.1 made a tag of the date's text in the build machine's language and time zone (`Thu Oct 01 2026 02:00:00 GMT+0200 …`).
+-   `meta_property_name` only counts when the page's frontmatter has that key. With a name every JavaScript object inherits (`meta_property_name: constructor`), 3.4.1 gave every page a tag made of source text.
+-   `engines` declares Node.js 22.12.0 or later (was `>=20.0.0`), like every Nera package: `@nera-static/core`, which the plugin runs in, requires it since 4.17.0, and it is what the plugin is tested on (Node 22 and 24). The code itself still runs on Node 20 (the hooks and the publish command were run on 20.19.6; the publish command needs 20.11). `npm install` prints an `EBADENGINE` warning there, and refuses only with `engine-strict` set. Node 20 is past its end of life and no longer tested here, so a later release may stop running on it. `@nera-static/plugin-utils` is `^1.10.0` (was `^1.4.0`).
+-   The shipped `config/tags.yaml` has the comment header and comments of every Nera plugin's config file. Its active keys and values are the same six defaults, and the same examples are commented out, now indented by four spaces.
+-   `npx nera-tags` publishes every `.pug` file under the package's `views/` (the same three files, to the same place) instead of a list of names.
+-   The package entry exports the two hooks and `slugifyTag`, as before; the logic lives in `src/`, which the package now ships. The hooks take their argument as `{ app, pagesData }` with defaults like every Nera plugin: called without pages they return an `app` with empty clouds and an empty list (3.4.1 threw), an entry of `pagesData` without a `meta` mapping is passed through with an empty `tagLinks` (3.4.1 threw), and other keys of an entry beside `content` and `meta` are kept (3.4.1 dropped them; Nera's own entries have none). Called with `null` they throw a `TypeError`, as before. Nera always passes the object.
+-   The README follows the outline of every Nera plugin's README: "Author" and "Links" are gone (`package.json` has both), Usage comes before Configuration, and Installation shows `nera add tags`.
+
+### Fixed
+
+-   The names in the tag cloud, its order and the order of the pages on a tag page no longer depend on the build machine's language and time zone, nor on the order in which the files are read. The same site gives the same pages on a laptop and in CI.
+-   Two pages of a tag without a readable date no longer make the order of the whole list unpredictable.
+
 ## [3.4.1] - 2026-11-19
 
 ### Fixed
@@ -140,8 +196,6 @@ re-publishing. From this repo's README audit (`audit/readme/README-tags.md`):
     `plugin-utils` range, which the Compatibility block now states accurately.
     Folded in here rather than left for this repo's own README audit, since a
     release was happening anyway
-
-### Notes
 
 No action needed on upgrade. Tag slugs, tag page URLs and `meta.tagSlug` are
 byte-identical to 3.2.0, so no `/tags/<slug>.html` moves and no link breaks.
@@ -297,16 +351,6 @@ it using the table above. The BEM class names are unchanged.
 -   Improved tag overview template structure with semantic HTML
 -   Updated all templates to use BEM CSS methodology
 -   Enhanced README.md with comprehensive documentation following plugin standards
-
-### Fixed
-
--   **Critical Fix**: Configuration now loads from project's `config/tags.yaml` instead of plugin directory
--   Template rendering properly handles missing images and empty tag lists
--   Tag cloud generation now correctly deduplicates and sorts tags alphabetically
--   Tag overview pages properly sort tagged content by creation date (newest first)
-
-### Technical Details
-
 -   Migrated to ES modules with proper `import`/`export` syntax
 -   Uses modern `getAppData()` and `getMetaData()` exports for Nera v4.1.0
 -   Leverages `@nera-static/plugin-utils` for configuration and template publishing
@@ -314,7 +358,12 @@ it using the table above. The BEM class names are unchanged.
 -   Comprehensive test coverage using Vitest testing framework
 -   Proper semantic versioning and npm package structure
 
-### Template Structure
+### Fixed
+
+-   **Critical Fix**: Configuration now loads from project's `config/tags.yaml` instead of plugin directory
+-   Template rendering properly handles missing images and empty tag lists
+-   Tag cloud generation now correctly deduplicates and sorts tags alphabetically
+-   Tag overview pages properly sort tagged content by creation date (newest first)
 
 Templates now use standardized BEM CSS classes:
 
@@ -335,6 +384,6 @@ views/vendor/plugin-tags/
 4. Update CSS to use new BEM class names
 5. Use `npx @nera-static/plugin-tags run publish-template` instead of manual copying
 
-## [1.x.x] - Legacy Versions
+---
 
-Previous versions were part of the original Nera plugin ecosystem before the v4.1.0 modernization. See git history for detailed changes in legacy versions.
+Versions 1.x: previous versions were part of the original Nera plugin ecosystem before the v4.1.0 modernization. See git history for detailed changes in legacy versions.

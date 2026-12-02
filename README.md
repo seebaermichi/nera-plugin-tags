@@ -3,430 +3,167 @@
 [![Test](https://github.com/seebaermichi/nera-plugin-tags/actions/workflows/test.yml/badge.svg)](https://github.com/seebaermichi/nera-plugin-tags/actions/workflows/test.yml)
 [![npm version](https://img.shields.io/npm/v/@nera-static/plugin-tags)](https://www.npmjs.com/package/@nera-static/plugin-tags)
 
-A plugin for the [Nera](https://github.com/seebaermichi/nera) static site generator that creates tag clouds, tag links, and tag overview pages from page tags. Perfect for content organization, taxonomy management, and content discovery.
+A plugin for the [Nera](https://github.com/seebaermichi/nera) static site generator that builds a tag cloud, tag links for every page and one overview page per tag from the tags in your pages' frontmatter. On a multilingual site it can keep the tags of each language apart. It ships Pug templates for all three.
 
 📖 **Documentation:** [nera.js.org](https://nera.js.org)
 
 ## ✨ Features
 
-- Filter and organize content by tags
-- Automatic tag cloud generation with alphabetical sorting
-- Clickable tag links for each page
-- Individual tag overview pages with all tagged content
-- Access all tag data globally via `app.tagCloud` and `meta.tagLinks`
-- Optional per-language tags, tag pages and clouds for multilingual sites
-- Includes ready-to-use Pug templates with BEM CSS methodology
-- Template publishing system for easy customization
-- Configurable tag separators, paths, and layouts
-- Case-folded, slugified tag URLs — `CSS` and `css` share one page
-- Tags may be written as a separated string or a YAML list
-- Lightweight and zero-runtime overhead
-- Works with Nera v4.3.0+ as documented here (the plugin itself needs only the
-  4.x baseline — see [Compatibility](#-compatibility))
+-   Tags in the frontmatter, as separated text (`tags: css, javascript`) or as a YAML list
+-   A tag cloud for the whole site: `app.tagCloud`
+-   The tags of each page as links: `meta.tagLinks`
+-   One generated page per tag that lists the pages carrying it, newest first
+-   `CSS` and `css` are one tag with one page: URLs are built from a slug that ignores case, diacritics and punctuation
+-   Optional: tags, tag pages and clouds per language on a multilingual site
+-   The same output on every machine: it depends neither on the build machine's time zone or language nor on the order files are read from disk
+-   Ready-made Pug templates with BEM class names
+-   A config value, a tag or a date that cannot be read prints a warning; the build goes on
+-   Static output, no script in the browser
 
 ## 🚀 Installation
 
-Install the plugin in your Nera project:
+```bash
+nera add tags
+```
+
+`nera add` installs the package, copies `config/tags.yaml` into your site when it has none, and publishes the templates (see [Template Publishing](#️-template-publishing)). By hand:
 
 ```bash
 npm install @nera-static/plugin-tags
-```
-
-Nera will automatically detect the plugin and apply tag processing during the build.
-
-## ⚙️ Configuration
-
-The plugin uses `config/tags.yaml` to configure tag behavior. **Every key is
-optional and the file itself is too** — the values below are the defaults, and
-with no `config/tags.yaml` at all the plugin runs exactly as shown here:
-
-```yaml
-# Meta property name containing tags
-meta_property_name: tags
-
-# Tag separator
-tag_separator: ','
-
-# Base path for tag overview pages
-tag_overview_path: '/tags'
-
-# Multilingual sites: one tag namespace per language
-group_by_lang: false
-
-# Only read when group_by_lang is true
-prefix_default_lang: false
-
-# Layout template for tag overview pages
-tag_overview_layout: 'pages/default.pug'
-```
-
-The remaining keys have no default value: without them a tag page gets no
-extra meta and no image. An example, not defaults — set only the ones you need:
-
-```yaml
-# Additional meta properties for tag overview pages
-tag_overview_meta:
-  description: 'Browse content by tag'
-  layout: 'pages/tag-layout.pug'
-
-# Tag-specific images, keyed by the tag's slug
-tag_overview_default_image: '/images/tags/default.jpg'
-tag_overview_javascript_image: '/images/tags/js-logo.jpg'
-tag_overview_web-development_image: '/images/tags/webdev.jpg'
-```
-
-A `layout` inside `tag_overview_meta` **wins over** `tag_overview_layout`. Set
-one or the other; the example sets `layout` only to show where it goes.
-
-The `config/tags.yaml` shipped in the package (the file `nera add tags` copies
-into a site) follows the same split: its active keys are the defaults above,
-and the optional keys are there as comments.
-
-### Tag images
-
-The `tag_overview_*_image` keys are the one part of this file the plugin does
-not read itself. It forwards the whole config to templates as `app.tagsConfig`,
-and the shipped `pages/tag-overview.pug` is what resolves the image — so if you
-replace that template with your own markup, these keys do nothing until your
-template reads `app.tagsConfig` too.
-
-The lookup uses the tag's slug (see [Generated Output](#-generated-output)), so a
-multi-word tag such as `web development` is configured as
-`tag_overview_web-development_image`. Keys are tried most specific first:
-
-1. `tag_overview_<lang>_<slug>_image`
-2. `tag_overview_<slug>_image`
-3. `tag_overview_<tag>_image` — the un-slugged tag name, kept as a fallback so
-   configs written before 3.0.0 keep working for single-word tags
-4. `tag_overview_<lang>_default_image`
-5. `tag_overview_default_image`
-
-The language-qualified forms are only useful together with
-[per-language tags](#-per-language-tags).
-
-## 🧩 Usage
-
-### Mark content with tags
-
-Add tags to your Markdown files using frontmatter:
-
-```yaml
----
-title: Getting Started with JavaScript
-description: Learn the basics of JavaScript programming
-tags: javascript, programming, web development, frontend
----
-
-# Getting Started with JavaScript
-
-Your content here...
-```
-
-A YAML list works just as well, and avoids the separator entirely:
-
-```yaml
----
-title: CSS Grid Layout Guide
-description: Master CSS Grid for modern web layouts
-tags:
-    - css
-    - layout
-    - web development
----
-
-# CSS Grid Layout Guide
-
-More content...
-```
-
-Entries that are neither a string nor a number — a nested YAML mapping, say —
-are skipped with a warning rather than taken down the build, as is any tag with
-no URL-safe characters at all (see [Generated Output](#-generated-output)).
-
-### Access in your templates
-
-The plugin makes tag data available in multiple ways:
-
-#### 1. Global tag cloud via `app.tagCloud`
-
-Display all available tags:
-
-```pug
-// Display tag cloud
-if app.tagCloud.length > 0
-    section.tag-cloud
-        h2 Browse by Tag
-        each tag in app.tagCloud
-            a.tag-cloud__item(href=tag.href) #{tag.name}
-```
-
-#### 2. Page-specific tag links via `meta.tagLinks`
-
-Show tags for the current page:
-
-```pug
-// Display page tags
-if meta.tagLinks.length > 0
-    section.tag-links
-        span Tags:
-        each tag in meta.tagLinks
-            a.tag-links__item(href=tag.href) #{tag.name}
-```
-
-#### 3. Tag overview pages via generated routes
-
-Each tag gets its own page with tagged content:
-
-```pug
-// In tag overview layout
-section.tag-overview
-    header.tag-overview__header
-        h1.tag-overview__title #{meta.title}
-
-    if meta.taggedPages.length > 0
-        section.tag-overview__content
-            each page in meta.taggedPages
-                article.tag-overview__item
-                    h2.tag-overview__item-title #{page.meta.title}
-                    p.tag-overview__item-description #{page.meta.description}
-                    a.tag-overview__item-link(href=page.meta.href) #{t('Read more')}
-```
-
-The shipped template's link text is the translation key `Read more`; add it
-under `translations.<lang>` in `config/app.yaml` (`Read more: Weiterlesen`) to
-translate it.
-
-Generated tag pages carry more than `taggedPages`, and a layout of your own can
-read all of it:
-
-| Key | Value |
-|---|---|
-| `meta.tag` | the tag exactly as authored, e.g. `web development` |
-| `meta.tagSlug` | its URL token, e.g. `web-development` — this is what the image config keys are looked up by |
-| `meta.title` | same as `meta.tag`, so a shared layout's `h1` works unchanged |
-| `meta.taggedPages` | the pages carrying this tag, newest first |
-| `meta.lang` | the page's language — **only** when `group_by_lang` is on |
-| `meta.href` / `dirname` / `filename` / `fullPath` | the usual generator page keys, derived from the tag's href |
-
-`meta.tagLinks` is `[]` on a generated tag page, so including the `tag-links`
-partial in a shared layout renders nothing there rather than failing.
-
-### Available data structure
-
-**Tag cloud items (`app.tagCloud`)**:
-```javascript
-[
-    {
-        name: "javascript",
-        slug: "javascript",
-        href: "/tags/javascript.html"
-    },
-    {
-        name: "web development",
-        slug: "web-development",
-        href: "/tags/web-development.html"
-    }
-]
-```
-
-**Page tag links (`meta.tagLinks`)**:
-```javascript
-[
-    {
-        name: "javascript",
-        slug: "javascript",
-        href: "/tags/javascript.html"
-    },
-    {
-        name: "programming",
-        slug: "programming",
-        href: "/tags/programming.html"
-    }
-]
-```
-
-**Tag overview page data (`meta.taggedPages`)**:
-
-Entries are the page objects themselves, so `content` — the page's rendered
-HTML — is available alongside `meta` if you want an excerpt. The list is sorted
-by `createdAt`, newest first.
-
-```javascript
-[
-    {
-        content: "<p>Rendered page HTML…</p>",
-        meta: {
-            title: "Getting Started with JavaScript",
-            description: "Learn the basics...",
-            href: "/articles/js-basics.html",
-            createdAt: Date
-        }
-    }
-]
-```
-
-## 🌍 Per-language tags
-
-By default every page on the site shares one tag namespace. On a multilingual
-site that merges languages: one `/tags/links.html` lists English, German and
-Spanish pages together, and the tag cloud mixes all three.
-
-Enable `group_by_lang` to give each language its own tags, tag pages and cloud:
-
-```yaml
-group_by_lang: true
-```
-
-A page's language is `meta.lang`; pages without one belong to the site's
-default language (`app.lang` from `config/app.yaml`).
-
-### URLs
-
-The URL segment is the page's `lang`, and it prefixes the **whole**
-`tag_overview_path` — so tag pages sit inside the same language tree as the
-rest of the site, exactly where `pages/de/…` already puts your German content.
-The default language stays where it is today:
-
-| Config | `en` (default) | `de` |
-|---|---|---|
-| `tag_overview_path: '/tags'` | `/tags/links.html` | `/de/tags/links.html` |
-| `tag_overview_path: '/tutorials/tags'` | `/tutorials/tags/links.html` | `/de/tutorials/tags/links.html` |
-| `prefix_default_lang: true` | `/en/tags/links.html` | `/de/tags/links.html` |
-
-Use `prefix_default_lang` if every language on your site lives under its own
-directory; leave it off if one language is served from the root.
-
-### What templates get
-
-- `meta.tagLinks` on a page points at that page's own language.
-- `meta.tagCloud` is the current page's language cloud. It exists **only**
-  when `group_by_lang` is on; the shipped `tag-cloud` partial falls back to
-  `app.tagCloud`, so both modes render through the same markup.
-- `app.tagCloudByLang` is `{ en: [...], de: [...], es: [...] }`. Unlike
-  `meta.tagCloud`, it is written in **both** modes — with grouping off it holds
-  the single namespace under the default language's key.
-- `app.tagCloud` keeps its existing flat-array shape and holds the default
-  language, so a template that never learned about languages still works.
-- Generated tag pages carry `meta.lang`, and their `meta.taggedPages` lists
-  only pages of that language.
-
-```pug
-// Language-aware by construction — no change needed in your own markup
-each tag in (meta.tagCloud || app.tagCloud)
-    a.tag-cloud__item(href=tag.href) #{tag.name}
-```
-
-If your site published templates before upgrading, re-run
-`npx nera-tags --force` to pick up the updated `tag-cloud` and `tag-overview`
-partials.
-
-## 🛠️ Template Publishing
-
-Use the default templates provided by the plugin:
-
-```bash
 npx nera-tags
 ```
 
-This copies template files to your project. On a site scaffolded with
-`nera new`, whose presentation lives in `theme/views/`, they land here:
+Nera detects the plugin and applies it during `nera build`. It works without a `config/tags.yaml`: every key has a default.
 
-```
-theme/views/vendor/plugin-tags/
-├── pages/
-│   └── tag-overview.pug
-└── partials/
-    ├── tag-cloud.pug
-    └── tag-links.pug
-```
+## 🧩 Usage
 
-On an older site that renders from a root `views/` folder, drop the `theme/`
-prefix — `npx nera-tags` picks the right destination automatically.
-
-### Using the templates
-
-Include the templates in your Pug files:
-
-```pug
-// In any layout or page - display tag cloud
-include /vendor/plugin-tags/partials/tag-cloud
-
-// Display page-specific tags
-include /vendor/plugin-tags/partials/tag-links
-
-// For tag overview pages
-include /vendor/plugin-tags/pages/tag-overview
-```
-
-Point `tag_overview_layout` at a layout that includes
-`pages/tag-overview`, so generated tag pages render through it.
-
-Publishing **skips** a `vendor/plugin-tags/` folder that already exists, so
-your edits are never silently overwritten. To pull in updated templates after
-upgrading the plugin, re-run with `--force` — this discards local edits, so
-re-apply them afterwards:
-
-```bash
-npx nera-tags --force
-```
-
-## 🔢 Plugin ordering
-
-This is the only plugin that *adds* pages, and plugins run alphabetically
-unless `config/plugin-order.yaml` says otherwise. Tag pages are therefore
-created after any plugin sorting before `tags` has already run, and those
-plugins never see them — a layout reading, say, `meta.canonicalLink.href`
-works on your authored pages and fails on every generated tag page.
-
-If your layout depends on metadata another plugin adds, list `tags` early:
+Give your pages tags in the frontmatter, as text with commas:
 
 ```yaml
-start:
-    - plugin-tags
+---
+layout: pages/default.pug
+title: Getting Started with JavaScript
+description: Learn the basics of JavaScript programming
+date: 2026-01-02
+tags: javascript, web development
+---
 ```
 
-Note the trade-off rather than assuming earlier is always better: running
-`tags` first means `meta.taggedPages` captures each page's metadata *before*
-later plugins enrich it. Order for whichever of the two your templates
-actually read.
+or as a list, which needs no separator:
 
-## 🎨 Styling
+```yaml
+---
+layout: pages/default.pug
+title: CSS Grid Layout Guide
+description: Master CSS Grid for modern web layouts
+date: 2026-02-03
+tags:
+    - css
+    - web development
+---
+```
 
-The plugin uses BEM CSS methodology with the following classes:
+Include the published partials where the tag cloud and a page's own tags should appear, for example in your layout:
 
-**Tag Cloud:**
-- `.tag-cloud` - Main container
-- `.tag-cloud__item` - Individual tag link
+```pug
+include /vendor/plugin-tags/partials/tag-links
+include /vendor/plugin-tags/partials/tag-cloud
+```
 
-**Tag Links:**
-- `.tag-links` - Main container
-- `.tag-links__item` - Individual tag link
+The plugin adds one page per tag, at `/tags/<slug>.html`. Such a page has no content of its own; it is rendered with the layout `tag_overview_layout` names (`pages/default.pug` unless you set it), and that layout shows the tagged pages by including the third template:
 
-**Tag Overview:**
-- `.tag-overview` / `.tag-overview__header` / `.tag-overview__title`
-- `.tag-overview__image` - Optional configured tag image
-- `.tag-overview__content` - Wrapper around the list of tagged pages
-- `.tag-overview__item` and its `__item-title`, `__item-date`,
-  `__item-description`, `__item-link` children
+```pug
+//- views/pages/tag.pug, with `tag_overview_layout: pages/tag.pug`
+extends ../layouts/layout
 
-You can customize the styling by overriding these classes in your CSS.
+block content
+    include /vendor/plugin-tags/pages/tag-overview
+```
 
-**These class names are a public contract.** You style them from your own CSS,
-so renaming one here is a breaking change and ships as a **major** version.
+The link text of the tag page is the translation key `Read more`. Add it under `translations.<lang>` in `config/app.yaml` (`Read more: Weiterlesen`) to translate it.
 
-## 📊 Generated Output
+You can also write your own markup from the data, see [Generated Output](#-generated-output):
 
-### URLs
+```pug
+if app.tagCloud.length > 0
+    nav.topics
+        each tag in app.tagCloud
+            a(href=tag.href) #{ tag.name }
+```
 
-Tag overview pages are automatically generated with clean URLs:
+## ⚙️ Configuration
 
-- `/tags/javascript.html` - All JavaScript-related content
-- `/tags/css.html` - All CSS-related content
-- `/tags/web-development.html` - All web development content
+`config/tags.yaml` in your site. The file and every key are optional.
 
-Each tag is reduced to a slug for its URL: diacritics are stripped, case is
-folded, and every run of characters that is not a letter or digit becomes a
-single hyphen.
+| Key | Default | Meaning |
+|---|---|---|
+| `meta_property_name` | `tags` | The frontmatter key that holds a page's tags. |
+| `tag_separator` | `,` | What separates the tags of a text value. Used as written, so `' \| '` works too. A YAML list needs none. |
+| `tag_overview_path` | `/tags` | The folder of the tag pages. Written with or without slashes around it. |
+| `tag_overview_layout` | `pages/default.pug` | The layout of the tag pages. |
+| `tag_overview_meta` | none | A mapping merged into the meta of every tag page, such as a `description`. A `layout` in it wins over `tag_overview_layout`. |
+| `group_by_lang` | `false` | `true` collects tags per page language, see [Per-language tags](#per-language-tags). |
+| `prefix_default_lang` | `false` | Only with `group_by_lang`: `true` puts the tag pages of the site's own language below `/<lang>/` too. |
+| `tag_overview_default_image`, `tag_overview_<slug>_image`, … | none | The image at the top of a tag page, see [Tag images](#tag-images). |
+
+The file the package ships, which `nera add tags` copies into your site. Its active keys are the defaults, so it changes nothing until you edit it:
+
+```yaml
+# Default configuration for @nera-static/plugin-tags.
+#
+# This file is documentation and a starting point. The plugin reads
+# config/tags.yaml from YOUR project root, not from this package: copy this
+# file there and edit it. Every key is optional. The active keys below are
+# the built-in defaults, so the file changes nothing until you edit it; the
+# commented-out keys are examples, not defaults.
+
+# The frontmatter key that holds a page's tags.
+meta_property_name: tags
+
+# What separates the tags of a text value (`tags: css, javascript`).
+tag_separator: ','
+
+# The folder of the tag pages: /tags/<slug>.html.
+tag_overview_path: /tags
+
+# The layout of the tag pages.
+tag_overview_layout: pages/default.pug
+
+# Multilingual sites: collect tags per page language (`lang` in the
+# frontmatter) instead of in one namespace for the whole site.
+group_by_lang: false
+
+# Only read when group_by_lang is true. A page's language becomes a URL
+# segment in front of the whole tag_overview_path, so `de` and
+# `/tutorials/tags` give /de/tutorials/tags/<slug>.html, next to the site's
+# own German pages. The site's language (`lang` in config/app.yaml) stays
+# without a segment unless this is true.
+prefix_default_lang: false
+
+# Example. Merged into the meta of every tag page (default: nothing).
+# A `layout` here wins over tag_overview_layout above.
+# tag_overview_meta:
+#     keywords: some, tag, related, keys
+#     description: This is an overview page
+
+# Examples. Shown as an image at the top of a tag page (default: no image).
+# A tag's own key is looked up by the tag's slug, so the tag
+# `web development` is configured as tag_overview_web-development_image.
+# tag_overview_default_image: /img/banner/banner.jpg
+# tag_overview_web-development_image: /img/banner/website-banner.jpg
+
+# A key with a language wins over the plain one on that language's pages.
+# tag_overview_de_web-development_image: /img/banner/webseite-banner.jpg
+# tag_overview_de_default_image: /img/banner/banner-de.jpg
+```
+
+The plugin reads the file from your site's config folder, never from the package.
+
+## Tags in the frontmatter
+
+A tag is trimmed, and empty ones are left out, so `tags: css, , javascript ,` holds two tags. Each entry of a list may itself hold several tags, separated by `tag_separator`. A number is a tag as written (`tags: 2024`), and so is a date written without quotes, as its day (`2026-10-01`).
+
+Every tag gets a slug for its URL: diacritics are stripped, case is folded, `ß` becomes `ss`, and every run of characters that are neither letters nor digits becomes one hyphen.
 
 | Tag | Slug | URL |
 |---|---|---|
@@ -435,16 +172,192 @@ single hyphen.
 | `vue.js` | `vue-js` | `/tags/vue-js.html` |
 | `Übergrößen` | `ubergrossen` | `/tags/ubergrossen.html` |
 
-Tags that share a slug share a page, which is why `CSS` and `css` do not
-produce two half-populated overviews. The name shown in the tag cloud is the
-alphabetically first variant found, so results do not depend on the order
-pages happen to be read in. A tag with no URL-safe characters at all (`+++`)
-is skipped with a warning rather than generating an unreachable page.
+**Tags that share a slug are one tag** with one page: `CSS`, `css` and `Css`, but also `C++` and `C#`. Each page's own tag links keep the spelling of that page. The tag cloud and the tag page have one name for the tag: the spelling that comes first by character code, which puts capitals before small letters (`CSS` before `Css` before `css`). It does not depend on which page is read first. To choose the name yourself, write the tag the same way on every page.
+
+A tag without any letter or digit (`+++`, or a tag in a script the slug cannot fold to Latin letters, such as `日本語`) has no slug and so no page; it is left out with a warning. So is an entry that is a mapping or a nested list.
+
+The package exports the slug rule as `slugifyTag`, for a local plugin or script that builds a tag URL itself:
+
+```js
+import { slugifyTag } from '@nera-static/plugin-tags'
+
+slugifyTag('Web Development') // 'web-development'
+```
+
+## Order and dates
+
+**The tag cloud** is ordered by the tags' slugs, so neither capitals nor umlauts move a tag to the front or the end: `a11y`, `Äpfel`, `CSS`, `html`, `Über uns`, `zebra`. Punctuation counts as the hyphen the slug holds for it: `.NET` stands at `net`, and `web-dev` before `web development`.
+
+**The pages of a tag** are listed newest first. A page's date is the first of the frontmatter keys `date`, `datePublished` and `published` that holds a date, else `createdAt`, which Nera fills from the frontmatter or from the file's creation time. These are the keys the feed, sitemap and structured-data plugins read.
+
+-   A date is `YYYY-MM-DD`, optionally with a time (`2026-10-01 09:30`, `2026-10-01T09:30:00+02:00`), or a date Nera has parsed from unquoted YAML. A time without an offset is UTC, on every machine.
+-   Pages without a date the plugin can read come last.
+-   Pages of the same moment are ordered by their `href`.
+
+The shipped tag page prints each page's `createdAt` as its date, which Nera sets from `date` unless the frontmatter has a `createdAt` of its own.
+
+## Tag images
+
+The `tag_overview_*_image` keys are the one part of the config the plugin's hooks do not use. The whole file is passed to the templates as `app.tagsConfig`, and the shipped `pages/tag-overview.pug` picks the image from it. A template of your own shows no image until it reads `app.tagsConfig` too.
+
+The keys are tried in this order, and the first one that is set wins:
+
+1.  `tag_overview_<lang>_<slug>_image`
+2.  `tag_overview_<slug>_image`
+3.  `tag_overview_<tag>_image`, with the tag as written: only for configs older than 3.0.0, which had no slugs
+4.  `tag_overview_<lang>_default_image`
+5.  `tag_overview_default_image`
+
+`<slug>` is the tag's slug, so the tag `web development` is configured as `tag_overview_web-development_image`. `<lang>` is the language of the tag page, which only differs between tag pages with [per-language tags](#per-language-tags).
+
+## Per-language tags
+
+By default the whole site shares one set of tags. On a multilingual site that mixes the languages: `/tags/links.html` lists English, German and Spanish pages together, and the cloud holds the tags of all three.
+
+```yaml
+group_by_lang: true
+```
+
+gives every language its own tags, tag pages and cloud. A page's language is `lang` in its frontmatter; a page without one belongs to the site's language (`lang` in `config/app.yaml`, `en` when that is not set either).
+
+The language becomes a URL segment in front of the **whole** `tag_overview_path`, so the tag pages sit in the same tree as that language's own pages. The site's language gets no segment unless `prefix_default_lang` is set:
+
+| Config | `en` (the site's language) | `de` |
+|---|---|---|
+| `tag_overview_path: /tags` | `/tags/links.html` | `/de/tags/links.html` |
+| `tag_overview_path: /tutorials/tags` | `/tutorials/tags/links.html` | `/de/tutorials/tags/links.html` |
+| `prefix_default_lang: true` | `/en/tags/links.html` | `/de/tags/links.html` |
+
+Use `prefix_default_lang` when every language of your site lives in its own folder, and leave it off when one language is served from the root.
+
+What the templates get:
+
+-   `meta.tagLinks` of a page links to the tag pages of that page's language.
+-   `meta.tagCloud` is the cloud of the page's language. It exists **only** with `group_by_lang`; the shipped `tag-cloud` partial falls back to `app.tagCloud`, so it renders the right cloud either way.
+-   `app.tagCloudByLang` is `{ de: […], en: […], es: […] }`.
+-   `app.tagCloud` is the cloud of the site's language, so a template that knows nothing of languages still renders a coherent one.
+-   A generated tag page has the `lang` it was generated for, and its `taggedPages` are the pages of that language.
+
+## Plugin ordering
+
+This plugin adds pages, and a plugin only sees the pages that exist when it runs. Plugins run alphabetically unless `config/plugin-order.yaml` says otherwise, so a plugin whose name sorts before `plugin-tags` (`plugin-canonical-links`, `plugin-navigation`) never sees the tag pages: a layout that reads `meta.canonicalLink.href` works on your own pages and fails on a tag page.
+
+If your layout needs what such a plugin adds, let this plugin run first:
+
+```yaml
+start:
+    - plugin-tags
+```
+
+The trade-off: `meta.taggedPages` then holds each page as it was **before** the later plugins added their data. Order for whichever of the two your templates read.
+
+## 🛠️ Template Publishing
+
+```bash
+npx nera-tags
+```
+
+copies the templates into your site. On a site scaffolded with `nera new`, whose presentation lives in `theme/views/`:
+
+```text
+theme/views/vendor/plugin-tags/
+├── pages/
+│   └── tag-overview.pug
+└── partials/
+    ├── tag-cloud.pug
+    └── tag-links.pug
+```
+
+On a site that renders from a root `views/` folder they land in `views/vendor/plugin-tags/`; the command picks the right place.
+
+| Template | Renders | Include it |
+|---|---|---|
+| `partials/tag-cloud.pug` | the cloud of the site, or of the page's language | anywhere |
+| `partials/tag-links.pug` | the tags of the current page | in a layout or page |
+| `pages/tag-overview.pug` | a tag page: the tag, its image, the tagged pages | in the layout of the tag pages |
+
+An existing `vendor/plugin-tags/` folder is **left alone**, so your edits are never overwritten. To get the templates of a newer version, run the command with `--force`; it replaces your copies, so re-apply your edits afterwards:
+
+```bash
+npx nera-tags --force
+```
+
+## 🎨 Styling
+
+The templates use BEM class names and ship no CSS:
+
+| Class | Element |
+|---|---|
+| `.tag-cloud` | the cloud, a `<section>` |
+| `.tag-cloud__item` | one tag of the cloud, a link |
+| `.tag-links` | the tags of a page, a `<section>` |
+| `.tag-links__item` | one tag of the page, a link |
+| `.tag-overview` | the tag page, a `<section>` |
+| `.tag-overview__header` | its header |
+| `.tag-overview__title` | the tag, an `<h1>` |
+| `.tag-overview__image` | the tag's image, when one is configured |
+| `.tag-overview__content` | the list of tagged pages |
+| `.tag-overview__item` | one tagged page, an `<article>` |
+| `.tag-overview__item-title` | its title, an `<h2>` |
+| `.tag-overview__item-date` | its date, a `<time>` |
+| `.tag-overview__item-description` | its description |
+| `.tag-overview__item-link` | the link to it |
+
+**The markup and these class names are a public contract.** You style them from your own CSS, so changing one is a breaking change and ships as a major version.
+
+## 📊 Generated Output
+
+### `app`
+
+```js
+app.tagCloud = [
+    { name: 'css', slug: 'css', href: '/tags/css.html' },
+    { name: 'javascript', slug: 'javascript', href: '/tags/javascript.html' },
+    { name: 'web development', slug: 'web-development', href: '/tags/web-development.html' },
+]
+
+// The cloud of each language. Without group_by_lang: the one cloud, under the site's language.
+app.tagCloudByLang = { en: [/* the same entries */] }
+
+// config/tags.yaml as you wrote it, `{}` without the file. The shipped tag page reads its images from it.
+app.tagsConfig = { tag_overview_default_image: '/img/banner.jpg' }
+```
+
+### Every page
+
+```js
+// The page's tags, in the order and the spelling of its frontmatter; [] without tags.
+meta.tagLinks = [
+    { name: 'css', slug: 'css', href: '/tags/css.html' },
+    { name: 'web development', slug: 'web-development', href: '/tags/web-development.html' },
+]
+
+// Only with group_by_lang: the cloud of the page's language.
+meta.tagCloud = [/* as app.tagCloud */]
+```
+
+### The tag pages
+
+One page per tag is added after your own pages, in the order of the cloud (language by language with `group_by_lang`). Its `content` is empty; its `meta`:
+
+| Key | Value |
+|---|---|
+| `tag` | the tag's name, such as `web development` |
+| `tagSlug` | its slug, `web-development` |
+| `title` | the same as `tag`, so a layout's `h1` works unchanged |
+| `taggedPages` | the pages that carry the tag, newest first (see [Order and dates](#order-and-dates)). Each is the page as the plugin received it, `{ content, meta }`, so `content`, the page's rendered HTML, is there for an excerpt. |
+| `lang` | the language the page was generated for, **only** with `group_by_lang` |
+| `layout` | `tag_overview_meta.layout`, else `tag_overview_layout` |
+| `href`, `fullPath`, `htmlPathName`, `dirname`, `filename`, `pagePathName` | the path keys Nera has for every page, here from the tag's URL |
+| `createdAt` | the moment of the build |
+| `tagLinks` | `[]`, so a layout that includes the `tag-links` partial renders nothing there |
+| everything in `tag_overview_meta` | as written |
+
+A page without a `layout` is rendered by nobody, but it is a page with tags like any other: it is counted in the cloud and listed on the tag pages, where the shipped template then links to a file Nera does not write.
 
 ### Markup
 
-What the shipped templates emit, for a site with two pages tagged
-`javascript, web development` and `css, web development`:
+What the shipped templates render for the two pages of [Usage](#-usage):
 
 ```html
 <!-- partials/tag-cloud.pug -->
@@ -455,91 +368,85 @@ What the shipped templates emit, for a site with two pages tagged
 ```
 
 ```html
-<!-- pages/tag-overview.pug, rendered at /tags/web-development.html -->
+<!-- pages/tag-overview.pug, at /tags/web-development.html -->
 <section class="tag-overview">
-  <header class="tag-overview__header">
-    <h1 class="tag-overview__title">web development</h1>
-  </header>
-  <section class="tag-overview__content">
-    <article class="tag-overview__item">
-      <h2 class="tag-overview__item-title">CSS Grid Layout Guide</h2><time class="tag-overview__item-date" datetime="2026-02-03">February 3, 2026</time>
-      <p class="tag-overview__item-description">Master CSS Grid for modern web layouts</p><a class="tag-overview__item-link" href="/articles/css-grid.html">Read more</a>
-    </article>
-    <article class="tag-overview__item">
-      <h2 class="tag-overview__item-title">Getting Started with JavaScript</h2><time class="tag-overview__item-date" datetime="2026-01-02">January 2, 2026</time>
-      <p class="tag-overview__item-description">Learn the basics of JavaScript programming</p><a class="tag-overview__item-link" href="/articles/js-basics.html">Read more</a>
-    </article>
-  </section>
+    <header class="tag-overview__header">
+        <h1 class="tag-overview__title">web development</h1>
+    </header>
+    <section class="tag-overview__content">
+        <article class="tag-overview__item">
+            <h2 class="tag-overview__item-title">CSS Grid Layout Guide</h2>
+            <time class="tag-overview__item-date" datetime="2026-02-03">February 3, 2026</time>
+            <p class="tag-overview__item-description">Master CSS Grid for modern web layouts</p>
+            <a class="tag-overview__item-link" href="/articles/css-grid.html">Read more</a>
+        </article>
+        <article class="tag-overview__item">
+            <h2 class="tag-overview__item-title">Getting Started with JavaScript</h2>
+            <time class="tag-overview__item-date" datetime="2026-01-02">January 2, 2026</time>
+            <p class="tag-overview__item-description">Learn the basics of JavaScript programming</p>
+            <a class="tag-overview__item-link" href="/articles/js-basics.html">Read more</a>
+        </article>
+    </section>
 </section>
 ```
 
-Two things to expect rather than be surprised by: each date is the page's
-`createdAt` (its frontmatter `date`, when it has one) as a calendar date in the
-page language, `toLocaleDateString(meta.lang || app.lang)` read in UTC, so the
-build machine's time zone never moves it to another day, with the ISO date in
-`datetime`; and `.tag-overview__image` only appears when a
-[tag image](#tag-images) is configured.
+The output is one line; the second block is broken up here for reading. The date is the page's `createdAt` as a calendar date in the page language, with the ISO date in `datetime`. `.tag-overview__image` only appears when a [tag image](#tag-images) is configured, as `<img class="tag-overview__image" src="…" alt="">` after the `<h1>`. A partial without tags renders nothing at all.
+
+## ⚠️ Warnings
+
+Each problem prints one line and the build goes on:
+
+```text
+⚠️ plugin-tags: config/tags.yaml: invalid meta_property_name 5, using "tags"
+⚠️ plugin-tags: config/tags.yaml: invalid tag_separator "", using ","
+⚠️ plugin-tags: config/tags.yaml: invalid tag_overview_path "/", using "/tags"
+⚠️ plugin-tags: config/tags.yaml: invalid tag_overview_layout 5, using "pages/default.pug"
+⚠️ plugin-tags: config/tags.yaml: invalid tag_overview_meta "description", using {}
+⚠️ plugin-tags: config/tags.yaml: invalid group_by_lang "yes", using false
+⚠️ plugin-tags: config/tags.yaml: invalid prefix_default_lang 1, using false
+⚠️ plugin-tags: config/tags.yaml: ignoring unknown key "group_by_language"
+⚠️ plugin-tags: config/tags.yaml: expected a mapping at the top level, using defaults
+⚠️ plugin-tags: /posts/grid.html: ignoring a tag that is not text, a number or a date
+⚠️ plugin-tags: /posts/grid.html: ignoring the tag "+++", it has no letter or digit for its URL
+⚠️ plugin-tags: /posts/grid.html: ignoring date "15.01.2025", expected a date like 2026-10-01 or 2026-10-01T09:30:00Z
+```
+
+`group_by_lang` and `prefix_default_lang` take `true` or `false` only; `yes` and `"true"` are text. A key the plugin does not know is still part of `app.tagsConfig`, where a template of your own can read it. The lines about a tag or a date name the page. Each is printed once per build; the date line only for a page that shares a tag with another page.
+
+A `createdAt` the plugin cannot read prints nothing: the page is one without a date and comes last on its tag pages.
+
+**`published` as a flag.** The plugin reads `published` as a date, like the feed, sitemap and structured-data plugins. A page with `published: true` or `published: false` and neither a `date` nor a `datePublished` therefore warns on every build, once it shares a tag with another page:
+
+```text
+⚠️ plugin-tags: /posts/grid.html: ignoring published true, expected a date like 2026-10-01 or 2026-10-01T09:30:00Z
+```
+
+Its place on the tag pages is not affected: it is listed with `createdAt`. The plugin has no switch for this warning. It does not appear for a page with a `date`, or when the flag has another name, such as `draft`.
+
+A `config/tags.yaml` that is no valid YAML stops the build with the parser's message.
+
+## 🧩 Compatibility
+
+-   **Nera**: v4.1.0 or later (the engine is `@nera-static/core` since 4.9; before that it was the cloned generator). The plugin uses nothing above the 4.x line. The root-absolute `include /vendor/…` needs v4.3.0 or later, [Plugin ordering](#plugin-ordering) v4.2.0 or later; the `theme/` folder layout of the examples, what `nera new` scaffolds, needs v4.6.0 or later.
+-   **Node.js**: 22.12.0 or later is what the package declares (`engines`) and is tested on, the same floor as `@nera-static/core` since 4.17.0. The code still runs on Node 20 (20.19 was run; the publish command needs 20.11 or later), so a site on an older core and Node 20 keeps building; `npm install` prints an `EBADENGINE` warning there. Node 20 is past its end of life and not tested any more, so do not count on it for later releases.
+-   **`@nera-static/plugin-utils`**: `^1.10.0`, which brings the shared config reader, logger, languages, dates, sort order and `slugify`.
+-   **Plugin API**: `getAppData()` writes `app.tagCloud`, `app.tagCloudByLang` and `app.tagsConfig`; `getMetaData()` adds `meta.tagLinks` (and `meta.tagCloud`) and the tag pages. Both are synchronous.
+-   **Plugin order**: the plugin's name in `config/plugin-order.yaml` is `plugin-tags`, see [Plugin ordering](#plugin-ordering).
 
 ## 🧪 Development
 
 ```bash
 npm install
-npx vitest run
+npm test
 npm run lint
 ```
 
-`npm test` starts Vitest in **watch** mode; use `npx vitest run` for a single
-pass. Tests use [Vitest](https://vitest.dev) and cover:
-
-- Tag cloud generation, sorting, slugging and case folding
-- Tag links creation for pages
-- Generated page metadata against the shape the generator writes files from
-- Per-language grouping: URLs, scoped clouds, chips and overviews, plus the
-  unchanged single-namespace behaviour
-- Template rendering, including the shipped templates fed with real plugin output
-- Template publishing, with and without `--force`
-- That the markup in [Generated Output](#-generated-output) still matches what
-  the shipped templates render, so the README cannot quietly go stale
+`npm test` runs the suite once, `npm run test:watch` in watch mode. `npm run lint` runs [`nera-stan`](https://www.npmjs.com/package/@nera-static/stan), the Nera style check. The tests cover the config, the tags of a page, the cloud and its order, the language groups, the tag pages and the order of their lists for different orders of the input, the hooks, the templates (rendered with Pug), the publish command, the markup this README shows, and throwaway sites built with the real `@nera-static/core` in a temp directory.
 
 ## 🤝 Contributing
 
-Issues and pull requests are welcome. See the
-[Nera contributing guide](https://github.com/seebaermichi/nera/blob/main/CONTRIBUTING.md)
-for plugin development, the hook contract, and local setup.
-
-For this repo specifically:
-
-- `npx vitest run` and `npm run lint` must pass (`npm test` is watch mode).
-- Bump the version and update `CHANGELOG.md` **in the same commit** as the change.
-- Template markup and BEM class names are a **public contract** — users style
-  them from their own CSS, so changing one is a **major** bump.
-- Releases publish from CI on a pushed `v*` tag. Never run `npm publish`.
-
-## 🧑‍💻 Author
-
-Michael Becker  
-[https://github.com/seebaermichi](https://github.com/seebaermichi)
-
-## 🔗 Links
-
-- [Plugin Repository](https://github.com/seebaermichi/nera-plugin-tags)
-- [NPM Package](https://www.npmjs.com/package/@nera-static/plugin-tags)
-- [Nera Website](https://nera.js.org)
-- [Nera Static Site Generator](https://github.com/seebaermichi/nera)
-
-## 🧩 Compatibility
-
-- **Nera**: v4.3.0+ for the root-absolute `include /vendor/plugin-tags/…` shown
-  in [Template Publishing](#️-template-publishing), which needs the Pug
-  `basedir` the generator began setting in 4.3.0; the
-  [Plugin ordering](#-plugin-ordering) advice needs v4.2.0+. The plugin itself
-  needs nothing above the 4.x baseline — on v4.1.x–v4.2.x use the relative form
-  `include ../vendor/plugin-tags/partials/tag-cloud` from a layout in
-  `views/layouts/`.
-- **Node.js**: >= 20.0.0
-- **Plugin API**: Uses `getAppData()` and `getMetaData()` for tag processing
-- **`@nera-static/plugin-utils`**: ^1.4.0 — `getConfig()` and `slugify()`
+See the [Nera contributing guide](https://github.com/seebaermichi/nera/blob/main/CONTRIBUTING.md) and the [style guide](https://nera.js.org/docs/style-guide/). For this repo: bump the version and update `CHANGELOG.md` in the same commit as the change, and treat the config keys, `app.tagCloud`, `app.tagCloudByLang`, `app.tagsConfig`, `meta.tagLinks`, the meta of the tag pages, `slugifyTag`, the template markup and its BEM class names as public contract, so changing any of them is a major release. Releases publish from CI on a pushed `v*` tag.
 
 ## 📦 License
 
-MIT
+MIT, see [LICENSE](LICENSE).
