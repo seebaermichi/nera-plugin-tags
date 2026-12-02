@@ -1,7 +1,7 @@
-import fs from 'fs'
-import os from 'os'
-import path from 'path'
-import { fileURLToPath } from 'url'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { load } from 'cheerio'
 import pug from 'pug'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
@@ -12,7 +12,7 @@ import { getAppData, getMetaData } from '../index.js'
 // shipped templates. That is what this file does.
 const viewsDir = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
-    '../views'
+    '../views',
 )
 
 const originalCwd = process.cwd()
@@ -69,10 +69,10 @@ function run() {
 describe('plugin output against the shipped templates', () => {
     it('renders every generated tag page to a distinct, servable path', () => {
         const { pagesData: result } = run()
-        const generated = result.filter(p => p.meta.tag)
+        const generated = result.filter((p) => p.meta.tag)
 
-        const outputPaths = generated.map(p =>
-            path.posix.join(p.meta.dirname.replace(/^\/+/, ''), p.meta.filename)
+        const outputPaths = generated.map((p) =>
+            path.posix.join(p.meta.dirname.replace(/^\/+/, ''), p.meta.filename),
         )
 
         expect(outputPaths.sort()).toEqual([
@@ -84,7 +84,7 @@ describe('plugin output against the shipped templates', () => {
 
     it('renders tag-overview.pug from real plugin data with no config file', () => {
         const { app, pagesData: result } = run()
-        const cssPage = result.find(p => p.meta.tagSlug === 'css')
+        const cssPage = result.find((p) => p.meta.tagSlug === 'css')
 
         const html = pug.renderFile(path.join(viewsDir, 'pages/tag-overview.pug'), {
             app,
@@ -104,11 +104,11 @@ describe('plugin output against the shipped templates', () => {
         fs.writeFileSync(
             path.join(projectDir, 'config/tags.yaml'),
             'tag_overview_web-development_image: /img/webdev.jpg\n',
-            'utf-8'
+            'utf-8',
         )
 
         const { app, pagesData: result } = run()
-        const page = result.find(p => p.meta.tagSlug === 'web-development')
+        const page = result.find((p) => p.meta.tagSlug === 'web-development')
 
         const html = pug.renderFile(path.join(viewsDir, 'pages/tag-overview.pug'), {
             app,
@@ -125,13 +125,13 @@ describe('plugin output against the shipped templates', () => {
 
         const written = new Set(
             result
-                .filter(p => p.meta.tag)
-                .map(p => path.posix.join(p.meta.dirname, p.meta.filename))
+                .filter((p) => p.meta.tag)
+                .map((p) => path.posix.join(p.meta.dirname, p.meta.filename)),
         )
 
         const linked = new Set([
-            ...app.tagCloud.map(t => t.href),
-            ...result.flatMap(p => p.meta.tagLinks.map(l => l.href)),
+            ...app.tagCloud.map((t) => t.href),
+            ...result.flatMap((p) => p.meta.tagLinks.map((l) => l.href)),
         ])
 
         expect([...linked].sort()).toEqual([...written].sort())
@@ -141,7 +141,7 @@ describe('plugin output against the shipped templates', () => {
         const { app, pagesData: result } = run()
 
         const cloud = load(
-            pug.renderFile(path.join(viewsDir, 'partials/tag-cloud.pug'), { app })
+            pug.renderFile(path.join(viewsDir, 'partials/tag-cloud.pug'), { app }),
         )
         expect(cloud('.tag-cloud__item').map((_, el) => cloud(el).attr('href')).get()).toEqual([
             '/tags/css.html',
@@ -152,7 +152,7 @@ describe('plugin output against the shipped templates', () => {
         const links = load(
             pug.renderFile(path.join(viewsDir, 'partials/tag-links.pug'), {
                 meta: result[0].meta,
-            })
+            }),
         )
         expect(links('.tag-links__item').map((_, el) => links(el).text().trim()).get()).toEqual([
             'JavaScript',

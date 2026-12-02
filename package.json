@@ -1,14 +1,8 @@
 {
     "name": "@nera-static/plugin-tags",
     "version": "3.4.1",
-    "description": "A plugin for Nera static site generator to create tag clouds, tag links and tag overview pages. Perfect for content organization and taxonomy management.",
+    "description": "A plugin for the Nera static site generator that builds tag clouds, tag links and one overview page per tag from the tags in your pages' frontmatter, per language if you like, with ready-made Pug templates.",
     "main": "index.js",
-    "scripts": {
-        "publish-template": "node ./bin/publish-template.js",
-        "lint": "eslint .",
-        "test": "vitest",
-        "prepare": "husky"
-    },
     "type": "module",
     "exports": {
         ".": "./index.js"
@@ -16,20 +10,26 @@
     "bin": {
         "nera-tags": "bin/publish-template.js"
     },
+    "scripts": {
+        "publish-template": "node ./bin/publish-template.js",
+        "lint": "nera-stan",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "prepare": "husky"
+    },
     "files": [
         "bin",
         "config",
-        "views",
         "index.js",
+        "src",
+        "views",
         "CHANGELOG.md"
     ],
     "keywords": [
         "nera",
         "nera-plugin",
-        "plugin",
-        "tags",
-        "static-site",
         "static-site-generator",
+        "tags",
         "tag-cloud",
         "tag-links",
         "taxonomy",
@@ -50,18 +50,30 @@
     "publishConfig": {
         "access": "public"
     },
-    "dependencies": {
-        "@nera-static/plugin-utils": "^1.4.0"
-    },
+    "sideEffects": false,
     "engines": {
-        "node": ">=20.0.0"
+        "node": ">=22.12.0"
+    },
+    "dependencies": {
+        "@nera-static/plugin-utils": "^1.10.0"
     },
     "devDependencies": {
-        "cheerio": "^1.1.0",
-        "eslint": "^10.8.0",
+        "@nera-static/core": "^4.20.0",
+        "@nera-static/stan": "^1.2.0",
+        "@nera-static/test-utils": "^1.1.0",
         "husky": "^9.1.7",
         "pug": "^3.0.3",
         "vitest": "^5.0.0"
     },
-    "sideEffects": false
+    "nera-stan": {
+        "skip": {
+            "structure/plugin-tree": "temporary: settled by the refactor and docs commits of this migration",
+            "structure/readme-outline": "temporary: settled by the refactor and docs commits of this migration",
+            "structure/changelog-format": "temporary: settled by the refactor and docs commits of this migration",
+            "nera/shared-logger": "temporary: settled by the refactor and docs commits of this migration",
+            "nera/hook-shape": "temporary: settled by the refactor and docs commits of this migration",
+            "nera/test-no-chdir": "temporary: settled by the refactor and docs commits of this migration",
+            "nera/test-helpers": "temporary: settled by the refactor and docs commits of this migration"
+        }
+    }
 }

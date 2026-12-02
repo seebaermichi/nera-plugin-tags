@@ -1,8 +1,8 @@
-import fs from 'fs'
-import os from 'os'
-import path from 'path'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import pug from 'pug'
-import { fileURLToPath } from 'url'
+import { fileURLToPath } from 'node:url'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { getConfig } from '@nera-static/plugin-utils'
 import { getAppData, getMetaData } from '../index.js'
@@ -22,7 +22,7 @@ const BUILT_IN_DEFAULTS = {
     tag_separator: ',',
     tag_overview_layout: 'pages/default.pug',
     group_by_lang: false,
-    prefix_default_lang: false
+    prefix_default_lang: false,
 }
 
 const originalCwd = process.cwd()
@@ -46,8 +46,8 @@ const pagesData = [
             description: 'Learn the basics',
             href: '/articles/js-basics.html',
             createdAt: new Date('2026-01-02T00:00:00Z'),
-            tags: 'javascript, web development'
-        }
+            tags: 'javascript, web development',
+        },
     },
     {
         content: '',
@@ -56,9 +56,9 @@ const pagesData = [
             description: 'Master CSS Grid',
             href: '/articles/css-grid.html',
             createdAt: new Date('2026-02-03T00:00:00Z'),
-            tags: 'css, web development'
-        }
-    }
+            tags: 'css, web development',
+        },
+    },
 ]
 
 // Runs both hooks in the current temp site and renders every tag page with
@@ -85,7 +85,7 @@ function build() {
         }),
         overviews: pages
             .filter(({ meta }) => meta.tagSlug)
-            .map(({ meta }) => pug.renderFile(overviewTemplate, { app, meta }))
+            .map(({ meta }) => pug.renderFile(overviewTemplate, { app, meta })),
     }
 }
 
@@ -93,8 +93,8 @@ describe('shipped config/tags.yaml', () => {
     const shipped = getConfig(shippedConfigPath)
 
     it('activates no sample image and no sample meta', () => {
-        const activeImageKeys = Object.keys(shipped).filter(key =>
-            /^tag_overview_.*_image$/.test(key)
+        const activeImageKeys = Object.keys(shipped).filter((key) =>
+            /^tag_overview_.*_image$/.test(key),
         )
 
         expect(activeImageKeys).toEqual([])
@@ -124,10 +124,10 @@ describe('shipped config/tags.yaml', () => {
         expect(withShippedFile.pages).toEqual(withoutFile.pages)
         expect(withShippedFile.overviews).toEqual(withoutFile.overviews)
         expect(withShippedFile.overviews.join('')).not.toContain(
-            'tag-overview__image'
+            'tag-overview__image',
         )
         expect(
-            withShippedFile.pages.filter(({ meta }) => 'keywords' in meta)
+            withShippedFile.pages.filter(({ meta }) => 'keywords' in meta),
         ).toEqual([])
     })
 })

@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { load } from 'cheerio'
-import fs from 'fs'
-import path from 'path'
+import fs from 'node:fs'
+import path from 'node:path'
 import pug from 'pug'
-import { fileURLToPath } from 'url'
+import { fileURLToPath } from 'node:url'
 import { getAppData, getMetaData } from '../index.js'
 
 // The README's "Generated Output → Markup" block was produced by rendering the
@@ -23,8 +23,8 @@ const pagesData = [
             description: 'Learn the basics of JavaScript programming',
             href: '/articles/js-basics.html',
             createdAt: new Date('2026-01-02T00:00:00Z'),
-            tags: 'javascript, web development'
-        }
+            tags: 'javascript, web development',
+        },
     },
     {
         content: '',
@@ -33,9 +33,9 @@ const pagesData = [
             description: 'Master CSS Grid for modern web layouts',
             href: '/articles/css-grid.html',
             createdAt: new Date('2026-02-03T00:00:00Z'),
-            tags: 'css, web development'
-        }
-    }
+            tags: 'css, web development',
+        },
+    },
 ]
 
 function render(templateName, locals) {
@@ -50,8 +50,8 @@ function pluginOutput() {
 
     return {
         app,
-        tagPage: pages.find(page => page.meta.tagSlug === 'web-development'),
-        cssPage: pages.find(page => page.meta.title === 'CSS Grid Layout Guide')
+        tagPage: pages.find((page) => page.meta.tagSlug === 'web-development'),
+        cssPage: pages.find((page) => page.meta.title === 'CSS Grid Layout Guide'),
     }
 }
 
@@ -61,15 +61,15 @@ function pluginOutput() {
 const documentedSections = readme
     .split('```html')
     .slice(1)
-    .flatMap(block => block.split('```')[0].split('\n'))
-    .map(line => line.trim())
+    .flatMap((block) => block.split('```')[0].split('\n'))
+    .map((line) => line.trim())
 
 describe('README Generated Output block', () => {
     it('documents the tag cloud the shipped template renders', () => {
         const { app, cssPage } = pluginOutput()
         const html = render('partials/tag-cloud.pug', {
             app,
-            meta: cssPage.meta
+            meta: cssPage.meta,
         })
 
         expect(documentedSections).toContain(html)
@@ -79,7 +79,7 @@ describe('README Generated Output block', () => {
         const { app, cssPage } = pluginOutput()
         const html = render('partials/tag-links.pug', {
             app,
-            meta: cssPage.meta
+            meta: cssPage.meta,
         })
 
         expect(documentedSections).toContain(html)
@@ -89,7 +89,7 @@ describe('README Generated Output block', () => {
         const { app, tagPage } = pluginOutput()
         const rendered = load(render('pages/tag-overview.pug', {
             app,
-            meta: tagPage.meta
+            meta: tagPage.meta,
         }))
 
         // The README block is pretty-printed, so compare its parts rather than
@@ -97,10 +97,10 @@ describe('README Generated Output block', () => {
         // dates (calendar dates read in UTC, independent of the machine).
         const documented = load(
             readme.split('```html')[1].split('```')[0] +
-                readme.split('```html')[2].split('```')[0]
+                readme.split('```html')[2].split('```')[0],
         )
 
-        const shape = $ => ({
+        const shape = ($) => ({
             classes: $('[class]')
                 .map((_, el) => $(el).attr('class'))
                 .get(),
@@ -112,7 +112,7 @@ describe('README Generated Output block', () => {
                 .get(),
             dates: $('.tag-overview__item-date')
                 .map((_, el) => `${$(el).attr('datetime')} ${$(el).text().trim()}`)
-                .get()
+                .get(),
         })
 
         const documentedShape = shape(documented)
@@ -120,11 +120,11 @@ describe('README Generated Output block', () => {
 
         // The documented block also carries the two partials, so compare only
         // the overview's own classes.
-        const overviewOnly = list =>
-            list.filter(cls => cls.startsWith('tag-overview'))
+        const overviewOnly = (list) =>
+            list.filter((cls) => cls.startsWith('tag-overview'))
 
         expect(overviewOnly(documentedShape.classes)).toEqual(
-            overviewOnly(renderedShape.classes)
+            overviewOnly(renderedShape.classes),
         )
         expect(documentedShape.text).toEqual(renderedShape.text)
         expect(documentedShape.hrefs).toEqual(renderedShape.hrefs)

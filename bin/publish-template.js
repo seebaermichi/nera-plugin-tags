@@ -1,25 +1,15 @@
 #!/usr/bin/env node
 
-import path from 'path'
-import { fileURLToPath } from 'url'
-import { publishTemplates } from '@nera-static/plugin-utils'
+import path from 'node:path'
+import { publishAllTemplates } from '@nera-static/plugin-utils'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const pluginName = 'plugin-tags'
-const sourceDir = path.resolve(__dirname, '../views/')
-const force = process.argv.includes('--force')
-
-const templateFiles = [
-    'pages/tag-overview.pug',
-    'partials/tag-cloud.pug',
-    'partials/tag-links.pug'
-]
-
-const result = publishTemplates({
-    pluginName,
-    sourceDir,
-    templateFiles,
-    force,
+// Copies the templates under views/ into the site's vendor folder: on a
+// themed site theme/views/vendor/plugin-tags/, else views/vendor/…. An
+// existing folder is left alone unless --force is passed.
+const published = publishAllTemplates({
+    pluginName: 'plugin-tags',
+    sourceDir: path.resolve(import.meta.dirname, '../views/'),
+    force: process.argv.includes('--force'),
 })
 
-process.exit(result ? 0 : 1)
+process.exit(published ? 0 : 1)

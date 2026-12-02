@@ -1,6 +1,6 @@
-import fs from 'fs'
-import os from 'os'
-import path from 'path'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { getAppData, getMetaData, slugifyTag } from '../index.js'
 
@@ -58,7 +58,7 @@ describe('getAppData', () => {
             ],
         })
 
-        expect(result.tagCloud.map(tag => tag.name)).toEqual([
+        expect(result.tagCloud.map((tag) => tag.name)).toEqual([
             'css',
             'frontend',
             'javascript',
@@ -113,7 +113,7 @@ describe('getAppData', () => {
             pagesData: [page({ title: 'Article', tags: ['css', 'js'] })],
         })
 
-        expect(result.tagCloud.map(tag => tag.name)).toEqual(['css', 'js'])
+        expect(result.tagCloud.map((tag) => tag.name)).toEqual(['css', 'js'])
     })
 
     it('does not throw on a non-string scalar tag', () => {
@@ -122,7 +122,7 @@ describe('getAppData', () => {
             pagesData: [page({ title: 'Article', tags: 2024 })],
         })
 
-        expect(result.tagCloud.map(tag => tag.name)).toEqual(['2024'])
+        expect(result.tagCloud.map((tag) => tag.name)).toEqual(['2024'])
     })
 
     it('handles pages without tags gracefully', () => {
@@ -143,7 +143,7 @@ describe('getAppData', () => {
             ],
         })
 
-        expect(result.tagCloud.map(tag => tag.name)).toEqual([
+        expect(result.tagCloud.map((tag) => tag.name)).toEqual([
             'javascript',
             'react',
             'vue',
@@ -217,7 +217,7 @@ describe('getMetaData', () => {
             ],
         })
 
-        const jsTagPage = result.find(p => p.meta.tag === 'javascript')
+        const jsTagPage = result.find((p) => p.meta.tag === 'javascript')
 
         expect(jsTagPage.meta.title).toBe('javascript')
         expect(jsTagPage.meta.href).toBe('/tags/javascript.html')
@@ -241,18 +241,18 @@ describe('getMetaData', () => {
             ],
         })
 
-        const generated = result.filter(p => p.meta.tag)
+        const generated = result.filter((p) => p.meta.tag)
         expect(generated).toHaveLength(2)
 
-        const outputPaths = generated.map(p =>
-            path.posix.join(p.meta.dirname.replace(/^\/+/, ''), p.meta.filename)
+        const outputPaths = generated.map((p) =>
+            path.posix.join(p.meta.dirname.replace(/^\/+/, ''), p.meta.filename),
         )
 
         expect(outputPaths).toEqual([
             'tags/javascript.html',
             'tags/web-development.html',
         ])
-        expect(outputPaths.every(p => !p.includes('undefined'))).toBe(true)
+        expect(outputPaths.every((p) => !p.includes('undefined'))).toBe(true)
         expect(new Set(outputPaths).size).toBe(outputPaths.length)
     })
 
@@ -265,11 +265,11 @@ describe('getMetaData', () => {
         })
 
         const writtenPaths = result
-            .filter(p => p.meta.tag)
-            .map(p => path.posix.join(p.meta.dirname, p.meta.filename))
+            .filter((p) => p.meta.tag)
+            .map((p) => path.posix.join(p.meta.dirname, p.meta.filename))
 
         expect(writtenPaths.sort()).toEqual(
-            result[0].meta.tagLinks.map(l => l.href).sort()
+            result[0].meta.tagLinks.map((l) => l.href).sort(),
         )
     })
 
@@ -279,7 +279,7 @@ describe('getMetaData', () => {
             pagesData: [page({ title: 'Article', tags: 'javascript' })],
         })
 
-        const generated = result.find(p => p.meta.tag)
+        const generated = result.find((p) => p.meta.tag)
 
         // core.js#getPagesData derives all four from one path string
         expect(generated.meta.fullPath).toBe(generated.meta.href)
@@ -298,10 +298,10 @@ describe('getMetaData', () => {
             ],
         })
 
-        const tagPages = result.filter(p => p.meta.tag)
+        const tagPages = result.filter((p) => p.meta.tag)
 
         expect(tagPages).toHaveLength(1)
-        expect(tagPages[0].meta.taggedPages.map(p => p.meta.title).sort()).toEqual([
+        expect(tagPages[0].meta.taggedPages.map((p) => p.meta.title).sort()).toEqual([
             'Lower',
             'Upper',
         ])
@@ -322,9 +322,9 @@ describe('getMetaData', () => {
             pagesData: [page({ title: 'Article', tags: 'javascript' })],
         })
 
-        const generated = result.find(p => p.meta.tag)
+        const generated = result.find((p) => p.meta.tag)
 
-        expect(generated.meta.taggedPages.every(p => !p.meta.tag)).toBe(true)
+        expect(generated.meta.taggedPages.every((p) => !p.meta.tag)).toBe(true)
     })
 
     it('honours a custom tag separator', () => {
@@ -335,7 +335,7 @@ describe('getMetaData', () => {
             pagesData: [page({ title: 'Article', tags: 'tag1|tag2|tag3' })],
         })
 
-        expect(result[0].meta.tagLinks.map(l => l.name)).toEqual([
+        expect(result[0].meta.tagLinks.map((l) => l.name)).toEqual([
             'tag1',
             'tag2',
             'tag3',
@@ -350,7 +350,7 @@ describe('getMetaData', () => {
             pagesData: [page({ title: 'Article', topics: 'alpha, beta' })],
         })
 
-        expect(result[0].meta.tagLinks.map(l => l.name)).toEqual(['alpha', 'beta'])
+        expect(result[0].meta.tagLinks.map((l) => l.name)).toEqual(['alpha', 'beta'])
     })
 
     it('honours a custom overview path, with or without slashes', () => {
@@ -361,7 +361,7 @@ describe('getMetaData', () => {
             pagesData: [page({ title: 'Article', tags: 'javascript' })],
         })
 
-        const generated = result.find(p => p.meta.tag)
+        const generated = result.find((p) => p.meta.tag)
 
         expect(generated.meta.href).toBe('/topics/javascript.html')
         expect(generated.meta.dirname).toBe('/topics')
@@ -375,13 +375,13 @@ describe('getMetaData', () => {
             'tag_overview_layout: pages/default.pug\n' +
                 'tag_overview_meta:\n' +
                 '  layout: pages/tag-layout.pug\n' +
-                '  description: Browse content by tag\n'
+                '  description: Browse content by tag\n',
         )
 
         const generated = getMetaData({
             app: {},
             pagesData: [page({ title: 'Article', tags: 'javascript' })],
-        }).find(p => p.meta.tag)
+        }).find((p) => p.meta.tag)
 
         expect(generated.meta.layout).toBe('pages/tag-layout.pug')
         expect(generated.meta.description).toBe('Browse content by tag')
@@ -391,13 +391,13 @@ describe('getMetaData', () => {
         writeConfig(
             'tag_overview_layout: pages/tags.pug\n' +
                 'tag_overview_meta:\n' +
-                '  description: Browse content by tag\n'
+                '  description: Browse content by tag\n',
         )
 
         const generated = getMetaData({
             app: {},
             pagesData: [page({ title: 'Article', tags: 'javascript' })],
-        }).find(p => p.meta.tag)
+        }).find((p) => p.meta.tag)
 
         expect(generated.meta.layout).toBe('pages/tags.pug')
     })
@@ -421,8 +421,8 @@ describe('getMetaData', () => {
             pagesData: [page({ title: 'Article', tags: 'javascript, +++' })],
         })
 
-        expect(result[0].meta.tagLinks.map(l => l.name)).toEqual(['javascript'])
-        expect(result.filter(p => p.meta.tag)).toHaveLength(1)
+        expect(result[0].meta.tagLinks.map((l) => l.name)).toEqual(['javascript'])
+        expect(result.filter((p) => p.meta.tag)).toHaveLength(1)
     })
 
     it('preserves existing meta properties', () => {

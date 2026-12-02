@@ -1,4 +1,4 @@
-import path from 'path'
+import path from 'node:path'
 import { getConfig, slugify } from '@nera-static/plugin-utils'
 
 // Resolved per call rather than at module scope: `process.cwd()` is captured
@@ -16,7 +16,7 @@ function loadConfig() {
         tagSeparator: config.tag_separator || ',',
         // Opt-in: off means one global tag namespace, exactly as before.
         groupByLang: config.group_by_lang === true,
-        prefixDefaultLang: config.prefix_default_lang === true
+        prefixDefaultLang: config.prefix_default_lang === true,
     }
 }
 
@@ -108,18 +108,18 @@ function normalizeTags(value, separator) {
     const entries = Array.isArray(value) ? value : [value]
 
     return entries
-        .filter(entry => entry !== null && entry !== undefined)
-        .flatMap(entry => {
+        .filter((entry) => entry !== null && entry !== undefined)
+        .flatMap((entry) => {
             if (typeof entry === 'object' && !(entry instanceof Date)) {
                 console.warn(
-                    '⚠️ plugin-tags: ignoring a tag that is not a scalar value.'
+                    '⚠️ plugin-tags: ignoring a tag that is not a scalar value.',
                 )
                 return []
             }
 
             return String(entry).split(separator)
         })
-        .map(tag => tag.trim())
+        .map((tag) => tag.trim())
         .filter(Boolean)
 }
 
@@ -135,7 +135,7 @@ function normalizeTags(value, separator) {
 function getPagesByLang(pagesData, options) {
     const byLang = new Map()
 
-    pagesData.forEach(page => {
+    pagesData.forEach((page) => {
         const lang = options.groupByLang
             ? getPageLang(page.meta, options.defaultLang)
             : options.defaultLang
@@ -159,12 +159,12 @@ function getTagCloud(pagesData, metaPropertyName, tagSeparator, tagOverviewPath)
     const bySlug = new Map()
 
     pagesData.forEach(({ meta }) => {
-        normalizeTags(meta[metaPropertyName], tagSeparator).forEach(tag => {
+        normalizeTags(meta[metaPropertyName], tagSeparator).forEach((tag) => {
             const slug = slugifyTag(tag)
 
             if (!slug) {
                 console.warn(
-                    `⚠️ plugin-tags: tag "${tag}" has no URL-safe characters and was skipped.`
+                    `⚠️ plugin-tags: tag "${tag}" has no URL-safe characters and was skipped.`,
                 )
                 return
             }
@@ -181,7 +181,7 @@ function getTagCloud(pagesData, metaPropertyName, tagSeparator, tagOverviewPath)
         .map(([slug, name]) => ({
             name,
             slug,
-            href: `${tagOverviewPath}/${slug}.html`
+            href: `${tagOverviewPath}/${slug}.html`,
         }))
         .sort((a, b) => a.name.localeCompare(b.name))
 }
@@ -201,9 +201,9 @@ function getTagCloudsByLang(pagesByLang, options) {
                 pages,
                 metaPropertyName,
                 tagSeparator,
-                getOverviewPathForLang(lang, options)
-            )
-        ])
+                getOverviewPathForLang(lang, options),
+            ),
+        ]),
     )
 }
 
@@ -212,19 +212,19 @@ function getTaggedPages(pagesData, metaPropertyName, tagSeparator, slug) {
         .filter(({ meta }) =>
             normalizeTags(meta[metaPropertyName], tagSeparator)
                 .map(slugifyTag)
-                .includes(slug)
+                .includes(slug),
         )
         .sort((a, b) => new Date(b.meta.createdAt) - new Date(a.meta.createdAt))
 }
 
 function getTagLinks(tags, tagSeparator, tagOverviewPath) {
     return normalizeTags(tags, tagSeparator)
-        .map(tag => ({ tag, slug: slugifyTag(tag) }))
+        .map((tag) => ({ tag, slug: slugifyTag(tag) }))
         .filter(({ slug }) => slug)
         .map(({ tag, slug }) => ({
             name: tag,
             slug,
-            href: `${tagOverviewPath}/${slug}.html`
+            href: `${tagOverviewPath}/${slug}.html`,
         }))
 }
 
@@ -239,13 +239,13 @@ function getDefaultLang(app) {
 export function getAppData(data) {
     const options = {
         ...loadConfig(),
-        defaultLang: getDefaultLang(data.app)
+        defaultLang: getDefaultLang(data.app),
     }
     const { config, defaultLang } = options
 
     const cloudsByLang = getTagCloudsByLang(
         getPagesByLang(data.pagesData, options),
-        options
+        options,
     )
 
     return {
@@ -259,14 +259,14 @@ export function getAppData(data) {
         // language's, so a template that never learned about languages keeps
         // rendering something coherent instead of breaking.
         tagCloud: cloudsByLang.get(defaultLang) || [],
-        tagCloudByLang: Object.fromEntries(cloudsByLang)
+        tagCloudByLang: Object.fromEntries(cloudsByLang),
     }
 }
 
 export function getMetaData(data) {
     const options = {
         ...loadConfig(),
-        defaultLang: getDefaultLang(data.app)
+        defaultLang: getDefaultLang(data.app),
     }
     const {
         metaPropertyName,
@@ -274,7 +274,7 @@ export function getMetaData(data) {
         tagOverviewMeta,
         tagSeparator,
         groupByLang,
-        defaultLang
+        defaultLang,
     } = options
 
     const authoredPages = data.pagesData
@@ -286,7 +286,7 @@ export function getMetaData(data) {
     // Deriving all four keys from one href keeps them from drifting apart,
     // the same way core.js#getPagesData does it for authored pages.
     const tagPages = [...cloudsByLang.entries()].flatMap(([lang, tagCloud]) =>
-        tagCloud.map(tag => {
+        tagCloud.map((tag) => {
             const href = tag.href
 
             return {
@@ -314,11 +314,11 @@ export function getMetaData(data) {
                         pagesByLang.get(lang) || [],
                         metaPropertyName,
                         tagSeparator,
-                        tag.slug
-                    )
-                }
+                        tag.slug,
+                    ),
+                },
             }
-        })
+        }),
     )
 
     // A new array rather than `data.pagesData.push(...)`: mutating the input
@@ -340,9 +340,9 @@ export function getMetaData(data) {
                 tagLinks: getTagLinks(
                     meta[metaPropertyName],
                     tagSeparator,
-                    getOverviewPathForLang(lang, options)
-                )
-            }
+                    getOverviewPathForLang(lang, options),
+                ),
+            },
         }
     })
 }

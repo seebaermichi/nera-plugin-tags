@@ -1,7 +1,7 @@
-import fs from 'fs'
-import os from 'os'
-import path from 'path'
-import { fileURLToPath } from 'url'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { load } from 'cheerio'
 import pug from 'pug'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
@@ -12,7 +12,7 @@ import { getAppData, getMetaData } from '../index.js'
 // would miss a disagreement between two.
 const viewsDir = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
-    '../views'
+    '../views',
 )
 
 const originalCwd = process.cwd()
@@ -75,8 +75,8 @@ function run(app = { lang: 'en' }) {
 
 function outputPaths(result) {
     return result
-        .filter(p => p.meta.tag)
-        .map(p => path.posix.join(p.meta.dirname, p.meta.filename))
+        .filter((p) => p.meta.tag)
+        .map((p) => path.posix.join(p.meta.dirname, p.meta.filename))
         .sort()
 }
 
@@ -136,9 +136,9 @@ describe('group_by_lang', () => {
         writeConfig('group_by_lang: true\n')
 
         const { pagesData: result } = run()
-        const german = result.filter(p => p.meta.tag && p.meta.lang === 'de')
+        const german = result.filter((p) => p.meta.tag && p.meta.lang === 'de')
 
-        expect(german.map(p => p.meta.tagSlug).sort()).toEqual([
+        expect(german.map((p) => p.meta.tagSlug).sort()).toEqual([
             'barrierefreiheit',
             'links',
         ])
@@ -149,10 +149,10 @@ describe('group_by_lang', () => {
 
         const { pagesData: result } = run()
         const germanLinks = result.find(
-            p => p.meta.tagSlug === 'links' && p.meta.lang === 'de'
+            (p) => p.meta.tagSlug === 'links' && p.meta.lang === 'de',
         )
 
-        expect(germanLinks.meta.taggedPages.map(p => p.meta.title)).toEqual([
+        expect(germanLinks.meta.taggedPages.map((p) => p.meta.title)).toEqual([
             'Verweise',
         ])
     })
@@ -161,9 +161,9 @@ describe('group_by_lang', () => {
         writeConfig('group_by_lang: true\n')
 
         const { pagesData: result } = run()
-        const spanish = result.find(p => p.meta.title === 'Enlaces')
+        const spanish = result.find((p) => p.meta.title === 'Enlaces')
 
-        expect(spanish.meta.tagLinks.map(l => l.href)).toEqual([
+        expect(spanish.meta.tagLinks.map((l) => l.href)).toEqual([
             '/es/tags/links.html',
         ])
     })
@@ -174,12 +174,12 @@ describe('group_by_lang', () => {
         writeConfig('group_by_lang: true\n')
 
         const { pagesData: result } = run()
-        const german = result.find(p => p.meta.title === 'Verweise')
+        const german = result.find((p) => p.meta.title === 'Verweise')
 
         const $ = load(
             pug.renderFile(path.join(viewsDir, 'partials/tag-links.pug'), {
                 meta: german.meta,
-            })
+            }),
         )
 
         expect($('.tag-links__item').map((_, el) => $(el).attr('href')).get()).toEqual([
@@ -192,7 +192,7 @@ describe('group_by_lang', () => {
     // directions of the prefix_default_lang switch.
     it('composes the language segment with a configured path for every language', () => {
         writeConfig(
-            'group_by_lang: true\nprefix_default_lang: true\ntag_overview_path: \'/tutorials/tags\'\n'
+            'group_by_lang: true\nprefix_default_lang: true\ntag_overview_path: \'/tutorials/tags\'\n',
         )
 
         expect(outputPaths(run().pagesData)).toEqual([
@@ -235,8 +235,8 @@ describe('group_by_lang', () => {
 
         expect(
             result
-                .find(p => p.meta.tagSlug === 'links')
-                .meta.taggedPages.map(p => p.meta.title)
+                .find((p) => p.meta.tagSlug === 'links')
+                .meta.taggedPages.map((p) => p.meta.title),
         ).toEqual(['Neuer', 'Älter'])
     })
 
@@ -246,12 +246,12 @@ describe('group_by_lang', () => {
         const { app } = run()
 
         expect(Object.keys(app.tagCloudByLang)).toEqual(['de', 'en', 'es'])
-        expect(app.tagCloudByLang.de.map(t => t.name)).toEqual([
+        expect(app.tagCloudByLang.de.map((t) => t.name)).toEqual([
             'barrierefreiheit',
             'links',
         ])
         expect(app.tagCloud).toEqual(app.tagCloudByLang.en)
-        expect(app.tagCloud.map(t => t.href)).toEqual([
+        expect(app.tagCloud.map((t) => t.href)).toEqual([
             '/tags/html.html',
             '/tags/links.html',
         ])
@@ -263,7 +263,7 @@ describe('group_by_lang', () => {
         const { pagesData: result } = run()
 
         expect(
-            result.find(p => p.meta.title === 'Verweise').meta.tagCloud.map(t => t.href)
+            result.find((p) => p.meta.title === 'Verweise').meta.tagCloud.map((t) => t.href),
         ).toEqual(['/de/tags/barrierefreiheit.html', '/de/tags/links.html'])
     })
 
@@ -276,9 +276,9 @@ describe('group_by_lang', () => {
 
         const written = new Set(outputPaths(result))
         const linked = new Set([
-            ...Object.values(app.tagCloudByLang).flatMap(c => c.map(t => t.href)),
-            ...result.flatMap(p => p.meta.tagLinks.map(l => l.href)),
-            ...result.flatMap(p => (p.meta.tagCloud || []).map(t => t.href)),
+            ...Object.values(app.tagCloudByLang).flatMap((c) => c.map((t) => t.href)),
+            ...result.flatMap((p) => p.meta.tagLinks.map((l) => l.href)),
+            ...result.flatMap((p) => (p.meta.tagCloud || []).map((t) => t.href)),
         ])
 
         expect([...linked].sort()).toEqual([...written].sort())
@@ -302,10 +302,10 @@ describe('group_by_lang', () => {
 
         const app = getAppData({ app: { lang: 'en' }, pagesData: untagged })
         const result = getMetaData({ app, pagesData: untagged })
-        const htmlPage = result.find(p => p.meta.tagSlug === 'html')
+        const htmlPage = result.find((p) => p.meta.tagSlug === 'html')
 
         expect(htmlPage.meta.lang).toBe('en')
-        expect(htmlPage.meta.taggedPages.map(p => p.meta.title).sort()).toEqual([
+        expect(htmlPage.meta.taggedPages.map((p) => p.meta.title).sort()).toEqual([
             'Links',
             'No language',
         ])
@@ -315,13 +315,13 @@ describe('group_by_lang', () => {
         writeConfig('group_by_lang: true\n')
 
         const { app, pagesData: result } = run()
-        const german = result.find(p => p.meta.title === 'Verweise')
+        const german = result.find((p) => p.meta.title === 'Verweise')
 
         const $ = load(
             pug.renderFile(path.join(viewsDir, 'partials/tag-cloud.pug'), {
                 app,
                 meta: german.meta,
-            })
+            }),
         )
 
         expect($('.tag-cloud__item').map((_, el) => $(el).attr('href')).get()).toEqual([
@@ -337,24 +337,24 @@ describe('group_by_lang', () => {
                 'tag_overview_links_image: /img/links.jpg',
                 'tag_overview_de_links_image: /img/links-de.jpg',
                 '',
-            ].join('\n')
+            ].join('\n'),
         )
 
         const { app, pagesData: result } = run()
-        const render = page =>
+        const render = (page) =>
             load(
                 pug.renderFile(path.join(viewsDir, 'pages/tag-overview.pug'), {
                     app,
                     meta: page.meta,
-                })
+                }),
             )('.tag-overview__image').attr('src')
 
         expect(
-            render(result.find(p => p.meta.tagSlug === 'links' && p.meta.lang === 'de'))
+            render(result.find((p) => p.meta.tagSlug === 'links' && p.meta.lang === 'de')),
         ).toBe('/img/links-de.jpg')
         // Untouched languages keep falling back to the language-agnostic key.
         expect(
-            render(result.find(p => p.meta.tagSlug === 'links' && p.meta.lang === 'es'))
+            render(result.find((p) => p.meta.tagSlug === 'links' && p.meta.lang === 'es')),
         ).toBe('/img/links.jpg')
     })
 })
@@ -368,7 +368,7 @@ describe('without group_by_lang', () => {
             '/tags/html.html',
             '/tags/links.html',
         ])
-        expect(app.tagCloud.map(t => t.href)).toEqual([
+        expect(app.tagCloud.map((t) => t.href)).toEqual([
             '/tags/barrierefreiheit.html',
             '/tags/html.html',
             '/tags/links.html',
@@ -376,10 +376,10 @@ describe('without group_by_lang', () => {
 
         // The one `links` page still lists all three languages, and no page
         // carries the per-page cloud that only grouping introduces.
-        const links = result.find(p => p.meta.tagSlug === 'links')
+        const links = result.find((p) => p.meta.tagSlug === 'links')
         expect(links.meta.taggedPages).toHaveLength(3)
         expect(links.meta.lang).toBeUndefined()
-        expect(result.every(p => p.meta.tagCloud === undefined)).toBe(true)
+        expect(result.every((p) => p.meta.tagCloud === undefined)).toBe(true)
     })
 
     it('still exposes tagCloudByLang, keyed by the default language', () => {
